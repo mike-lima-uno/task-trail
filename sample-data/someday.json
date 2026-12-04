@@ -1,0 +1,19 @@
+{
+  "title": "Someday / maybe",
+  "groups": [
+    {
+      "group": "Home",
+      "items": [
+        "Paint the kids' table",
+        "Sort the garage"
+      ]
+    },
+    {
+      "group": "Learning",
+      "items": [
+        "Docker basics",
+        "Python testing certificate"
+      ]
+    }
+  ]
+}

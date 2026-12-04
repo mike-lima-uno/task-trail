@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Task Trail</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1 id="title">Task Trail</h1>
+      <p class="sub" id="sub"></p>
+    </div>
+    <div class="tabs" id="tabs" role="group"></div>
+  </header>
+
+  <p class="banner" id="banner" role="alert" hidden></p>
+
+  <section class="rail" aria-labelledby="hd">
+    <h2 id="hd" data-t="deadlines"></h2>
+    <div class="dl" id="dl"></div>
+  </section>
+
+  <div class="ctl">
+    <input id="q" type="search">
+    <div id="areas" class="chips"></div>
+    <button class="chip" id="onlyWait" aria-pressed="false" data-t="onlyWaiting"></button>
+  </div>
+
+  <details class="add" id="addBox">
+    <summary data-t="newTask"></summary>
+    <form id="addForm" autocomplete="off">
+      <label class="wide"><span data-t="fText"></span><textarea name="text" rows="2" required maxlength="2000"></textarea></label>
+      <label><span data-t="fLabel"></span><input name="label" list="labels" required maxlength="40"></label>
+      <datalist id="labels"></datalist>
+      <label><span data-t="fArea"></span><select name="area" id="fArea" required></select></label>
+      <label><span data-t="fPrio"></span><select name="prio">
+        <option value="1">P1</option><option value="2">P2</option><option value="3" selected>P3</option><option value="4">P4</option><option value="0">–</option>
+      </select></label>
+      <label><span data-t="fDue"></span><input name="due" type="date"></label>
+      <label><span data-t="fDueNote"></span><input name="dueNote" maxlength="40"></label>
+      <label class="wide"><span data-t="fLink"></span><input name="link" type="url" placeholder="https://"></label>
+      <div class="wide actions"><button type="submit" class="btn" data-t="add"></button><span id="addMsg" class="mut" role="status"></span></div>
+    </form>
+  </details>
+
+  <div id="secs"></div>
+
+  <section class="sec" id="reviewSec">
+    <h2 class="ok"><span data-t="review"></span> <small data-t="reviewHint"></small></h2>
+    <div class="list" id="reviewList"></div>
+  </section>
+
+  <details class="box" id="doneBox">
+    <summary id="doneSum"></summary>
+    <div class="list" id="doneList"></div>
+  </details>
+
+  <section class="sec" id="somedaySec" hidden>
+    <h2 class="inv" id="somedayTitle"></h2>
+    <div id="someday"></div>
+  </section>
+
+  <p class="note" id="foot"></p>
+</div>
+<script src="/i18n.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

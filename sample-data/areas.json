@@ -1,0 +1,28 @@
+{
+  "areas": [
+    {
+      "key": "family",
+      "name": "Family"
+    },
+    {
+      "key": "fin",
+      "name": "Money & taxes"
+    },
+    {
+      "key": "home",
+      "name": "Home"
+    },
+    {
+      "key": "work",
+      "name": "Work & jobs"
+    },
+    {
+      "key": "study",
+      "name": "Study"
+    },
+    {
+      "key": "tech",
+      "name": "Tech & projects"
+    }
+  ]
+}

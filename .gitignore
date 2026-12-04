@@ -1,0 +1,8 @@
+# Your personal tasks: never in this (public) repository.
+# Keep them in data/ (its own private Git repo) or point --data somewhere else.
+/data/
+__pycache__/
+*.pyc
+.tasks-*.tmp
+.venv/
+.vscode/
