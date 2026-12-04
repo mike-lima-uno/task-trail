@@ -6,3 +6,5 @@ __pycache__/
 .tasks-*.tmp
 .venv/
 .vscode/
+*.db
+*.db-journal

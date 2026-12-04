@@ -45,6 +45,17 @@ python -m task_trail --data D:/my-tasks   # use another data folder
 python -m task_trail --port 8766 --no-browser
 ```
 
+## JSON by default, SQLite if you want
+
+Task Trail is built to run on a **JSON Lines file**. There is no database to
+install, and every change is a readable line in `git diff`. If you would rather
+work with SQL, [`sql-reference/`](sql-reference/README.md) has the same data
+model for **SQLite**, one query per file: the schema, the demo data and
+everyday queries. You can build a database with
+`python sql-reference/build_db.py` or with the `sqlite3` tool, which you
+download and run on your own computer. This is optional, and the app itself
+does not use it.
+
 ## Keeping your own data private
 
 `data/` is listed in `.gitignore`, so your personal tasks never end up in this
@@ -96,6 +107,7 @@ The other files in the data folder:
 task_trail/   store.py (read, validate, atomic write) · server.py (HTTP + JSON API) · __main__.py (CLI)
 app/          index.html · app.js · style.css · i18n.js
 sample-data/  demo backlog used for the first run and in CI
+sql-reference/ optional SQLite version: schema, demo data, queries (one per file)
 tests/        unittest suite for the store and the API
 ```
 
