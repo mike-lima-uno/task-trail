@@ -12,6 +12,8 @@ history before proceeding.
 The repository is **local only** for now. The steps for connecting it to GitHub
 are at the end.
 
+![Git workflow: working folder, staging area, dev, main and later GitHub](docs/workflow.png)
+
 ## Create the repository and the development branch
 
 Run this once. Check that Git knows who you are (set it only if it is empty):
