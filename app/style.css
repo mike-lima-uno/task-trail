@@ -153,3 +153,11 @@ body.selecting .txt { cursor: copy; }
 .dgrid .pair { display: flex; gap: 4px; }
 .dgrid .pair .mini { min-height: 38px; flex: none; white-space: nowrap; }
 .dgrid .pair input { flex: 1 1 auto; min-width: 0; }
+
+/* Select mode: the box selects (blue), it never closes a task. */
+.row input.selbox { accent-color: var(--p3); }
+/* "Undo" after closing a task */
+.toast { position: sticky; bottom: 0; z-index: 4; display: grid; gap: 6px; margin-top: 14px; }
+.toast-item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; padding: 10px 14px; border-radius: 8px; background: var(--ink); color: var(--bg); box-shadow: 0 4px 16px rgb(0 0 0 / .18); }
+.toast-item .mini { background: var(--bg); color: var(--ink); border-color: var(--bg); font-weight: 600; }
+.mini.undo { font-weight: 600; border-color: var(--ok); color: var(--ok); }

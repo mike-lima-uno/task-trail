@@ -19,7 +19,8 @@ server shows them in the browser, and every click is saved at once.
 - A deadline rail: dated tasks sorted by date, overdue in red. Click one to jump to the task
 - Subtasks are shown under their main task, with a "2/3 subtasks" counter
 - Comments and solutions on every task. Adding a solution asks whether to close the task
-- Done is final: a done task moves to `done/<year>.jsonl` and is never changed again. "Reopen as new" copies it into a new task
+- Done is final: a done task moves to `done/<year>.jsonl` and is never changed again. For one minute after closing, "Undo" takes it back; after that, "Reopen as new" copies it into a new task
+- In select mode the checkboxes select tasks; they never close one
 - Links written in a task or a comment are listed under it
 - Select several tasks to change priority, status or area, or to group them under a main task
 - Areas are optional and can be created on the spot
@@ -121,6 +122,7 @@ tests/           unittest suite, run against both backends
 | `PATCH` | `/api/tasks/<id>` | Fields to change, e.g. `{"prio": 2}` |
 | `PATCH` | `/api/tasks` | `{"ids": [...], "fields": {...}}`: the same change for several tasks |
 | `POST` | `/api/tasks/<id>/log` | `{"kind": "comment" \| "solution", "text": "...", "close": true}` |
+| `POST` | `/api/tasks/<id>/undo` | Take back a task closed less than a minute ago |
 | `POST` | `/api/tasks/<id>/reopen` | Copy a done task into a new open one |
 | `POST` | `/api/areas` | `{"name": "Garden"}`, returns the new area |
 | `POST` | `/api/priorities/compact` | Close the gaps between priorities, returns the changed tasks |

@@ -135,7 +135,9 @@ def make_handler(store: Store, port: int, mode: dict | None = None):
             if not self._host_ok():
                 return
             path = urlsplit(self.path).path
-            action = re.fullmatch(r"/api/tasks/([^/]+)/(log|reopen)", path)
+            action = re.fullmatch(
+                r"/api/tasks/([^/]+)/(log|reopen|undo)", path
+            )
             known = ("/api/tasks", "/api/areas", "/api/priorities/compact")
             if path not in known and not action:
                 return self._json(HTTPStatus.NOT_FOUND, {"error": "not found"})
@@ -154,6 +156,10 @@ def make_handler(store: Store, port: int, mode: dict | None = None):
                     HTTPStatus.CREATED, lambda: store.create(data)
                 )
             task_id = unquote(action.group(1))
+            if action.group(2) == "undo":
+                return self._run(
+                    HTTPStatus.OK, lambda: store.undo_done(task_id)
+                )
             if action.group(2) == "reopen":
                 return self._run(
                     HTTPStatus.CREATED,

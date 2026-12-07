@@ -82,6 +82,33 @@ class StoreCases:
         with self.assertRaises(ValidationError):
             self.store.add_log("1005", "comment", "late note")
 
+    def test_undo_done_within_the_time(self):
+        before = self.store.tasks()
+        self.store.update_many(["1005", "1007"], {"status": "done"})
+        self.assertEqual(set(self.store.undo_left()), {"1005", "1007"})
+        self.store.undo_done("1005")
+        self.store.undo_done("1007")
+        self.assertEqual(self.store.tasks(), before)  # same place, same data
+        with self.assertRaises(ValidationError):
+            self.store.undo_done("1005")  # nothing left to undo
+
+    def test_undo_keeps_the_solution(self):
+        self.store.add_log("1005", "solution", "Done it.", close=True)
+        t = self.store.undo_done("1005")
+        self.assertEqual(t["status"], "open")
+        self.assertEqual(t["log"][-1]["text"], "Done it.")
+
+    def test_undo_is_refused_after_the_time(self):
+        now = [1000.0]
+        self.store.clock = lambda: now[0]
+        self.store.update("1005", {"status": "done"})
+        now[0] += 61
+        self.assertEqual(self.store.undo_left(), {})
+        with self.assertRaises(ValidationError):
+            self.store.undo_done("1005")
+        with self.assertRaises(ValidationError):
+            self.store.undo_done("1018")  # done long ago
+
     def test_reopen_as_new(self):
         new = self.store.reopen_as_new("1018", "Reaberta da 1018.", TODAY)
         old = self.task("1018")

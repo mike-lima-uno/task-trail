@@ -95,6 +95,16 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertIsInstance(json.loads(raw), list)
 
+    def test_undo_route(self):
+        self.request("PATCH", "/api/tasks/1009", {"status": "done"})
+        _, raw = self.request("GET", "/api/data")
+        self.assertIn("1009", json.loads(raw)["undo"])
+        status, raw = self.request("POST", "/api/tasks/1009/undo", {})
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(raw)["status"], "open")
+        status, _ = self.request("POST", "/api/tasks/1009/undo", {})
+        self.assertEqual(status, 400)
+
     def test_add_area(self):
         status, raw = self.request("POST", "/api/areas", {"name": "Garden"})
         self.assertEqual(status, 201)

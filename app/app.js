@@ -13,7 +13,8 @@
   const fmt = s => { const [y, m, d] = s.split('-'); const sep = T.dateSep || '/'; return `${d}${sep}${m}${sep}${y}`; };
 
   let T = I18N.en;
-  let data = {tasks: [], areas: [], settings: {}, mode: {}};
+  let data = {tasks: [], areas: [], settings: {}, mode: {}, undo: {}};
+  const undoUntil = {};  // task id -> time (ms) until "undo" is possible
   const state = {
     hiddenPrios: new Set(),  // priority groups switched off
     reorderAt: null,         // group whose "reorder priorities" question is open
@@ -60,6 +61,9 @@
   const failMsg = e => (e instanceof TypeError ? T.offline : T.saveFail(e.message));
   const keep = saved => {
     for (const t of [].concat(saved)) {
+      const before = byId(t.id);
+      if (t.status === 'done' && (!before || before.status !== 'done')) undoUntil[t.id] = Date.now() + 60000;
+      if (t.status !== 'done') delete undoUntil[t.id];
       const i = data.tasks.findIndex(x => x.id === t.id);
       if (i >= 0) data.tasks[i] = t; else data.tasks.push(t);
     }
@@ -84,6 +88,7 @@
       return;
     }
     T = {...I18N.en, ...(I18N[data.settings.lang] || {})};  // missing strings fall back to English
+    for (const [id, sec] of Object.entries(data.undo || {})) undoUntil[id] = Date.now() + sec * 1000;
     document.documentElement.lang = data.settings.lang || 'en';
     const title = data.settings.title || 'Task Trail';
     document.title = (data.mode && data.mode.test ? '[TEST] ' : '') + title;
@@ -268,9 +273,16 @@
     const open = state.openId === t.id && !done;
     const sel = state.selected.has(t.id);
     const showLog = state.showLog.has(t.id) || open;
-    const closed = done && t.closed ? `<div class="why">${esc(T.closed(fmt(t.closed)))} <button class="mini" data-reopen="${esc(t.id)}">${esc(T.reopen)}</button></div>` : '';
+    const canUndo = done && undoUntil[t.id] > Date.now();
+    const closed = done && t.closed ? `<div class="why">${esc(T.closed(fmt(t.closed)))} ${canUndo
+      ? `<button class="mini undo" data-undo="${esc(t.id)}">${esc(T.undo)}</button>`
+      : `<button class="mini" data-reopen="${esc(t.id)}">${esc(T.reopen)}</button>`}</div>` : '';
+    // In select mode the box selects; it never closes a task.
+    const box = state.selecting
+      ? `<input type="checkbox" class="selbox" data-select="${esc(t.id)}" ${sel ? 'checked' : ''} ${done ? 'disabled' : ''} aria-label="${esc(T.selectTask(t.id))}">`
+      : `<input type="checkbox" data-id="${esc(t.id)}" ${done ? 'checked disabled' : ''} aria-label="${esc(T.markDone(t.id))}">`;
     return `<div class="row${done ? ' ck' : ''}${open ? ' open' : ''}${sel ? ' sel' : ''}${depth ? ' child' : ''}" id="r-${esc(t.id)}" style="--depth:${depth}">
-      <input type="checkbox" data-id="${esc(t.id)}" ${done ? 'checked disabled' : ''} aria-label="${esc(T.markDone(t.id))}">
+      ${box}
       <div class="body"><div class="meta">${meta(t, depth)}</div>
       <button class="txt" data-open="${esc(t.id)}" aria-expanded="${open}" ${state.selecting ? `aria-pressed="${sel}"` : ''}>${esc(t.text)}</button>
       ${showLog ? logBox(t) : (linksOf(t).length ? logBox({...t, log: []}) : '')}
@@ -282,6 +294,16 @@
       .sort((a, b) => (a.prio || 1e9) - (b.prio || 1e9) || sortTasks(a, b));
     return row(t, depth) + kids.map(c => tree(c, depth + 1)).join('');
   }
+
+  // "Task closed - undo (45 s)" for every task closed less than a minute ago.
+  function renderToast() {
+    const now = Date.now();
+    const live = Object.entries(undoUntil).filter(([id, until]) => until > now && byId(id) && byId(id).status === 'done');
+    $('toast').hidden = !live.length;
+    $('toast').innerHTML = live.map(([id, until]) =>
+      `<div class="toast-item"><span>${esc(T.undoToast(id))}</span><button class="mini undo" data-undo="${esc(id)}">${esc(T.undo)} (${Math.ceil((until - now) / 1000)} s)</button></div>`).join('');
+  }
+  setInterval(() => { if (Object.keys(undoUntil).length) { renderToast(); for (const [id, until] of Object.entries(undoUntil)) if (until <= Date.now()) { delete undoUntil[id]; renderAll(); } } }, 1000);
 
   // The change "reorder priorities" would make, shown before it is applied.
   function reorderPlan() {
@@ -327,6 +349,7 @@
     const late = dated.filter(t => days(t.due) < 0).length;
     $('sub').textContent = T.sub(active.filter(t => t.status === 'open').length, active.filter(t => t.status === 'in_progress').length, late);
 
+    renderToast();
     document.body.classList.toggle('selecting', state.selecting);
     $('bulk').hidden = !state.selecting;
     $('bulkCount').textContent = T.selected(state.selected.size);
@@ -365,8 +388,13 @@
 
   document.addEventListener('change', e => {
     const c = e.target;
-    if (c.matches('.row > input[type=checkbox]')) {
-      if (c.checked) patch(c.dataset.id, {status: 'done'}, true);
+    if (c.dataset && c.dataset.select) {
+      const id = c.dataset.select;
+      c.checked ? state.selected.add(id) : state.selected.delete(id);
+      return renderAll();
+    }
+    if (c.matches('.row > input[type=checkbox][data-id]')) {
+      if (c.checked && !state.selecting) patch(c.dataset.id, {status: 'done'}, true);
       return;
     }
     const box = c.closest('[data-detail]');
@@ -428,6 +456,15 @@
         keep(changed);
         state.reorderMsg = T.reorderDone(changed.length);
         staticText(); renderAll();
+      });
+      return;
+    }
+    const undo = t.closest('[data-undo]');
+    if (undo) {
+      const id = undo.dataset.undo;
+      call('POST', `/api/tasks/${encodeURIComponent(id)}/undo`, {}).then(back => {
+        delete undoUntil[id];
+        if (back) { keep(back); renderAll(); jumpTo(id); } else renderAll();
       });
       return;
     }

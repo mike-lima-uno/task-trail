@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import datetime as dt
 import threading
+import time
 
 from .backends import JsonBackend, SqliteBackend
 from .model import (
@@ -23,6 +24,7 @@ from .model import (
 )
 
 Backend = JsonBackend | SqliteBackend
+UNDO_SECONDS = 60  # a task just marked done can be taken back this long
 
 
 class Store:
@@ -32,6 +34,9 @@ class Store:
         """Work on ``backend``."""
         self.backend = backend
         self._lock = threading.Lock()
+        # id -> (when it was closed, the task before, its position before)
+        self._recent: dict[str, tuple[float, dict, int]] = {}
+        self.clock = time.monotonic
 
     # ---------- reading ----------
     def load(self) -> Data:
@@ -45,7 +50,23 @@ class Store:
     def snapshot(self) -> dict:
         """Return everything the app needs in one dictionary."""
         d = self.load()
-        return {"settings": d.settings, "areas": d.areas, "tasks": d.tasks}
+        return {
+            "settings": d.settings,
+            "areas": d.areas,
+            "tasks": d.tasks,
+            "undo": self.undo_left(),
+        }
+
+    def undo_left(self) -> dict[str, int]:
+        """Seconds left to undo each task closed a moment ago."""
+        now = self.clock()
+        left = {
+            tid: int(UNDO_SECONDS - (now - when)) + 1
+            for tid, (when, _, _) in self._recent.items()
+            if now - when < UNDO_SECONDS
+        }
+        self._recent = {k: v for k, v in self._recent.items() if k in left}
+        return left
 
     def problems(self) -> list[str]:
         """Validate all data and list human-readable problems."""
@@ -170,10 +191,11 @@ class Store:
             raise ValidationError("no task ids given")
         with self._lock:
             d = self.load()
-            changed, moved = [], set()
+            changed, moved, before = [], set(), {}
             for tid in ids:
                 n = self._find(d, tid)
                 old = d.tasks[n]
+                before[tid] = (old, n)
                 if old["status"] == "done":
                     raise ValidationError(
                         f"{tid}: a done task cannot be changed; "
@@ -189,6 +211,8 @@ class Store:
                     t for t in changed if t["id"] in moved
                 ]
             self._save(d, changed)
+            for tid in moved:
+                self._recent[tid] = (self.clock(), *before[tid])
         return changed
 
     def update(
@@ -231,7 +255,31 @@ class Store:
             if close:  # moves to the end of its done file
                 d.tasks = [x for x in d.tasks if x["id"] != new["id"]] + [new]
             self._save(d, [new])
+            if close:
+                self._recent[new["id"]] = (self.clock(), t, n)
         return new
+
+    def undo_done(self, task_id: str) -> dict:
+        """Take back a task closed less than ``UNDO_SECONDS`` ago.
+
+        The task returns to its status and place before it was closed; its
+        comments and solutions stay. After the time is up, done is final.
+        """
+        task_id = str(task_id)
+        with self._lock:
+            if task_id not in self.undo_left():
+                raise ValidationError(
+                    f"{task_id}: too late to undo; reopen it as a new task"
+                )
+            _, old, position = self._recent.pop(task_id)
+            d = self.load()
+            current = d.tasks[self._find(d, task_id)]
+            back = normalize({**old, "log": current.get("log", [])})
+            rest = [t for t in d.tasks if t["id"] != task_id]
+            rest.insert(min(position, len(rest)), back)
+            d.tasks = rest
+            self._save(d, [back])
+        return back
 
     def reopen_as_new(
         self,

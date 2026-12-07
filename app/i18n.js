@@ -8,6 +8,7 @@ const slavicPlural = (n, one, few, many) => {  // Russian and Ukrainian
 };
 window.I18N = {
   en: {
+    undo: 'Undo', undoToast: id => `Task ${id} done.`, selectTask: id => `Select ${id}`,
     deadlines: 'Deadlines', search: 'Search tasks', selectMode: 'Select',
     newTask: '+ New task', fText: 'Task', fArea: 'Area', fPrio: 'Priority', fDue: 'Due date',
     fParent: 'Main task (no.)', add: 'Add task', added: id => `Added as ${id}.`,
@@ -41,6 +42,7 @@ window.I18N = {
     links: 'Links', testMode: storage => `TEST · ${storage === 'sqlite' ? 'SQLite' : 'JSON'}`, dateSep: '/',
   },
   'pt-BR': {
+    undo: 'Desfazer', undoToast: id => `Tarefa ${id} concluída.`, selectTask: id => `Selecionar ${id}`,
     deadlines: 'Prazos e datas', search: 'Buscar tarefas', selectMode: 'Selecionar',
     newTask: '+ Nova tarefa', fText: 'Tarefa', fArea: 'Área', fPrio: 'Prioridade', fDue: 'Prazo',
     fParent: 'Tarefa principal (nº)', add: 'Adicionar', added: id => `Adicionada como ${id}.`,
@@ -75,6 +77,7 @@ window.I18N = {
   },
 
   de: {
+    undo: 'Rückgängig', undoToast: id => `Aufgabe ${id} erledigt.`, selectTask: id => `${id} auswählen`,
     deadlines: 'Fristen und Termine', search: 'Aufgaben suchen', selectMode: 'Auswählen',
     newTask: '+ Neue Aufgabe', fText: 'Aufgabe', fArea: 'Bereich', fPrio: 'Priorität', fDue: 'Fällig am',
     fParent: 'Hauptaufgabe (Nr.)', add: 'Hinzufügen', added: id => `Hinzugefügt als ${id}.`,
@@ -103,6 +106,7 @@ window.I18N = {
     testMode: storage => `TEST · ${storage === 'sqlite' ? 'SQLite' : 'JSON'}`, dateSep: '.',
   },
   es: {
+    undo: 'Deshacer', undoToast: id => `Tarea ${id} hecha.`, selectTask: id => `Seleccionar ${id}`,
     deadlines: 'Plazos y fechas', search: 'Buscar tareas', selectMode: 'Seleccionar',
     newTask: '+ Nueva tarea', fText: 'Tarea', fArea: 'Área', fPrio: 'Prioridad', fDue: 'Plazo',
     fParent: 'Tarea principal (n.º)', add: 'Añadir', added: id => `Añadida como ${id}.`,
@@ -131,6 +135,7 @@ window.I18N = {
     testMode: storage => `PRUEBA · ${storage === 'sqlite' ? 'SQLite' : 'JSON'}`, dateSep: '/',
   },
   fr: {
+    undo: 'Annuler', undoToast: id => `Tâche ${id} terminée.`, selectTask: id => `Sélectionner ${id}`,
     deadlines: 'Échéances', search: 'Rechercher des tâches', selectMode: 'Sélectionner',
     newTask: '+ Nouvelle tâche', fText: 'Tâche', fArea: 'Domaine', fPrio: 'Priorité', fDue: 'Échéance',
     fParent: 'Tâche principale (n°)', add: 'Ajouter', added: id => `Ajoutée sous le n° ${id}.`,
@@ -159,6 +164,7 @@ window.I18N = {
     testMode: storage => `TEST · ${storage === 'sqlite' ? 'SQLite' : 'JSON'}`, dateSep: '/',
   },
   it: {
+    undo: 'Annulla', undoToast: id => `Attività ${id} fatta.`, selectTask: id => `Seleziona ${id}`,
     deadlines: 'Scadenze', search: 'Cerca attività', selectMode: 'Seleziona',
     newTask: '+ Nuova attività', fText: 'Attività', fArea: 'Area', fPrio: 'Priorità', fDue: 'Scadenza',
     fParent: 'Attività principale (n.)', add: 'Aggiungi', added: id => `Aggiunta come ${id}.`,
@@ -187,6 +193,7 @@ window.I18N = {
     testMode: storage => `TEST · ${storage === 'sqlite' ? 'SQLite' : 'JSON'}`, dateSep: '/',
   },
   ru: {
+    undo: 'Отменить', undoToast: id => `Задача ${id} выполнена.`, selectTask: id => `Выбрать ${id}`,
     deadlines: 'Сроки', search: 'Поиск задач', selectMode: 'Выбрать',
     newTask: '+ Новая задача', fText: 'Задача', fArea: 'Область', fPrio: 'Приоритет', fDue: 'Срок',
     fParent: 'Основная задача (№)', add: 'Добавить', added: id => `Добавлена под № ${id}.`,
@@ -215,6 +222,7 @@ window.I18N = {
     testMode: storage => `ТЕСТ · ${storage === 'sqlite' ? 'SQLite' : 'JSON'}`, dateSep: '.',
   },
   uk: {
+    undo: 'Скасувати', undoToast: id => `Завдання ${id} виконано.`, selectTask: id => `Вибрати ${id}`,
     deadlines: 'Терміни', search: 'Пошук завдань', selectMode: 'Вибрати',
     newTask: '+ Нове завдання', fText: 'Завдання', fArea: 'Сфера', fPrio: 'Пріоритет', fDue: 'Термін',
     fParent: 'Головне завдання (№)', add: 'Додати', added: id => `Додано під № ${id}.`,
