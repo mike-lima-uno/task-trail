@@ -1,0 +1,3 @@
+{"id": "1015", "prio": 2, "area": "fin", "status": "done", "text": "Pay the car tax notice.", "created": "2026-11-01", "closed": "2026-11-18"}
+{"id": "1018", "prio": 3, "area": "fin", "status": "done", "text": "Download the payslips from the employer portal.", "parent": "1001", "log": [{"date": "2026-12-02", "kind": "solution", "text": "All 12 payslips saved in Documents/Taxes/2025."}], "created": "2026-11-20", "closed": "2026-12-02"}
+{"id": "1014", "prio": 1, "area": "family", "status": "done", "text": "Submit the tablet subsidy application.", "log": [{"date": "2026-12-03", "kind": "solution", "text": "Application sent via the school portal."}], "created": "2026-11-21", "closed": "2026-12-03"}

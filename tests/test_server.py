@@ -6,8 +6,9 @@ import threading
 import unittest
 from pathlib import Path
 
+from task_trail.backends import JsonBackend
 from task_trail.server import make_server
-from task_trail.store import Store, init_data_dir
+from task_trail.store import Store
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -16,8 +17,9 @@ class ServerTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.tmp = Path(tempfile.mkdtemp())
-        init_data_dir(cls.tmp, ROOT / "sample-data")
-        cls.server = make_server(Store(cls.tmp), port=0)
+        shutil.copytree(ROOT / "sample" / "data", cls.tmp / "json")
+        store = Store(JsonBackend(cls.tmp / "json"))
+        cls.server = make_server(store, 0, {"test": True, "storage": "json"})
         cls.port = cls.server.server_address[1]
         threading.Thread(target=cls.server.serve_forever, daemon=True).start()
 
@@ -33,63 +35,85 @@ class ServerTest(unittest.TestCase):
         if body is not None:
             h["Content-Type"] = "application/json"
         h.update(headers or {})
-        conn.request(
-            method, path, json.dumps(body) if body is not None else None, h
-        )
+        payload = json.dumps(body) if body is not None else None
+        conn.request(method, path, payload, h)
         res = conn.getresponse()
         raw = res.read()
         conn.close()
         return res.status, raw
 
-    def test_serves_app_and_data(self):
+    def test_serves_app_and_data_with_mode(self):
         status, raw = self.request("GET", "/")
         self.assertEqual(status, 200)
         self.assertIn(b"Task Trail", raw)
         status, raw = self.request("GET", "/api/data")
+        data = json.loads(raw)
         self.assertEqual(status, 200)
-        self.assertGreaterEqual(len(json.loads(raw)["tasks"]), 15)
+        self.assertEqual(data["mode"], {"test": True, "storage": "json"})
+        self.assertGreaterEqual(len(data["tasks"]), 20)
 
-    def test_create_and_patch(self):
+    def test_create_patch_and_bulk(self):
         status, raw = self.request(
-            "POST",
-            "/api/tasks",
-            {"text": "Via API", "label": "API", "area": "tech", "prio": 3},
+            "POST", "/api/tasks", {"text": "Via API", "parent": "1003"}
         )
         self.assertEqual(status, 201)
         tid = json.loads(raw)["id"]
         status, raw = self.request(
-            "PATCH", f"/api/tasks/{tid}", {"status": "done"}
+            "PATCH", f"/api/tasks/{tid}", {"status": "in_progress"}
+        )
+        self.assertEqual(json.loads(raw)["status"], "in_progress")
+        status, raw = self.request(
+            "PATCH",
+            "/api/tasks",
+            {"ids": ["1008", "1009"], "fields": {"prio": 5}},
         )
         self.assertEqual(status, 200)
-        self.assertEqual(json.loads(raw)["status"], "done")
-
-    def test_rejects_foreign_host(self):
-        status, _ = self.request(
-            "GET", "/api/data", headers={"Host": "evil.example:80"}
-        )
-        self.assertEqual(status, 403)
-
-    def test_rejects_non_json_post(self):
-        status, _ = self.request(
-            "POST", "/api/tasks", headers={"Content-Type": "text/plain"}
-        )
-        self.assertEqual(status, 415)
-
-    def test_validation_error_is_400(self):
-        status, _ = self.request(
-            "PATCH", "/api/tasks/1001", {"status": "nonsense"}
-        )
+        self.assertEqual([t["prio"] for t in json.loads(raw)], [5, 5])
+        status, _ = self.request("PATCH", "/api/tasks", {"ids": "1008"})
         self.assertEqual(status, 400)
 
-    def test_unknown_task_is_404(self):
-        status, _ = self.request(
-            "PATCH", "/api/tasks/nope", {"status": "done"}
+    def test_log_solution_closes(self):
+        status, raw = self.request(
+            "POST",
+            "/api/tasks/1010/log",
+            {"kind": "solution", "text": "Fixed it.", "close": True},
         )
-        self.assertEqual(status, 404)
+        self.assertEqual(status, 201)
+        self.assertEqual(json.loads(raw)["status"], "done")
+        status, _ = self.request(
+            "PATCH", "/api/tasks/1010", {"status": "open"}
+        )
+        self.assertEqual(status, 400)  # done is final
+        status, raw = self.request(
+            "POST", "/api/tasks/1010/reopen", {"note": "Nova tentativa."}
+        )
+        self.assertEqual(status, 201)
+        self.assertEqual(json.loads(raw)["log"][0]["text"], "Nova tentativa.")
 
-    def test_no_path_traversal(self):
-        status, _ = self.request("GET", "/../task_trail/store.py")
-        self.assertEqual(status, 404)
+    def test_compact_priorities(self):
+        status, raw = self.request("POST", "/api/priorities/compact", {})
+        self.assertEqual(status, 200)
+        self.assertIsInstance(json.loads(raw), list)
+
+    def test_add_area(self):
+        status, raw = self.request("POST", "/api/areas", {"name": "Garden"})
+        self.assertEqual(status, 201)
+        self.assertEqual(json.loads(raw)["key"], "garden")
+
+    def test_errors(self):
+        cases = [
+            ("GET", "/api/data", None, {"Host": "evil.example:80"}, 403),
+            ("POST", "/api/tasks", None, {"Content-Type": "text/plain"}, 415),
+            ("PATCH", "/api/tasks/1001", {"status": "nonsense"}, None, 400),
+            ("PATCH", "/api/tasks/nope", {"status": "done"}, None, 404),
+            ("POST", "/api/tasks/nope/log",
+             {"kind": "comment", "text": "x"}, None, 404),
+            ("GET", "/../task_trail/store.py", None, None, 404),
+        ]  # fmt: skip
+        for method, path, body, headers, expected in cases:
+            with self.subTest(path=path):
+                status, _ = self.request(method, path, body, headers)
+                self.assertEqual(status, expected)
 
 
 if __name__ == "__main__":

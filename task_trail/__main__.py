@@ -1,4 +1,7 @@
-"""Command line: ``python -m task_trail [serve|validate] [--data DIR]``."""
+"""Command line: ``python -m task_trail [serve|validate] [--test] [--sqlite]``.
+
+The folders each option uses are described in :mod:`task_trail.workspace`.
+"""
 
 from __future__ import annotations
 
@@ -6,12 +9,9 @@ import argparse
 import sys
 import threading
 import webbrowser
-from pathlib import Path
 
 from .server import make_server
-from .store import Store, init_data_dir
-
-ROOT = Path(__file__).resolve().parent.parent
+from .workspace import ensure_data_folder, old_layout, open_store
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -23,50 +23,66 @@ def main(argv: list[str] | None = None) -> int:
         "command", nargs="?", default="serve", choices=("serve", "validate")
     )
     p.add_argument(
-        "--data",
-        type=Path,
-        default=ROOT / "data",
-        help="data directory (default: ./data, created from sample-data "
-        "on first run)",
+        "--test", action="store_true", help="use the demo data in sample/"
     )
-    p.add_argument("--port", type=int, default=8765)
+    p.add_argument(
+        "--sqlite", action="store_true", help="use SQLite instead of JSON"
+    )
+    p.add_argument(
+        "--reset",
+        action="store_true",
+        help="with --test: start again from the original demo data",
+    )
+    p.add_argument("--port", type=int, help="default 8765, test mode 8766")
     p.add_argument(
         "--no-browser", action="store_true", help="do not open the browser"
     )
     args = p.parse_args(argv)
+    if args.reset and not args.test:
+        p.error("--reset only works together with --test")
+
+    if not args.test and old_layout():
+        print(
+            "Your data is still in the old place. Move these from data/ to "
+            f"data/json/ and start again: {', '.join(old_layout())}"
+        )
+        return 1
+
+    if not args.test:
+        for made in ensure_data_folder():
+            print(f"Created {made}")
+    store = open_store(args.test, args.sqlite, args.reset)
+    where = store.backend.describe()
 
     if args.command == "validate":
-        store = Store(args.data)
         problems = store.problems()
         for line in problems:
             print(f"  x {line}")
         for line in store.warnings():
             print(f"  ! {line}")
         result = f"{len(problems)} problem(s)" if problems else "OK"
-        print(f"{args.data}: {result}")
+        print(f"{where}: {result}")
         return 1 if problems else 0
 
-    if init_data_dir(args.data, ROOT / "sample-data"):
-        print(f"No data yet: copied the sample data to {args.data}")
-    store = Store(args.data)
     problems = store.problems()
     if problems:
         print(
             f"Warning: {len(problems)} problem(s) in the data, "
             "run 'validate' to see them."
         )
+    mode = {"test": args.test, "storage": "sqlite" if args.sqlite else "json"}
+    port = args.port or (8766 if args.test else 8765)
     try:
-        server = make_server(store, args.port)
+        server = make_server(store, port, mode)
     except OSError as exc:
         print(
-            f"Port {args.port} is busy ({exc}). "
-            "Is Task Trail already running? Try --port 8766."
+            f"Port {port} is busy ({exc}). "
+            "Is Task Trail already running? Try --port 8767."
         )
         return 1
-    url = f"http://127.0.0.1:{args.port}/"
-    print(
-        f"Task Trail running at {url}  (data: {args.data})  - Ctrl+C to stop"
-    )
+    url = f"http://127.0.0.1:{port}/"
+    label = "TEST" if args.test else "Task Trail"
+    print(f"{label} running at {url}  ({where})  - Ctrl+C to stop")
     if not args.no_browser:
         threading.Timer(0.6, webbrowser.open, (url,)).start()
     try:

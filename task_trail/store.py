@@ -1,212 +1,88 @@
-"""File-backed task store.
+"""The operations the app offers, on top of a JSON or SQLite backend.
 
-Tasks live in ``tasks.jsonl``: one JSON object per line, keys in a fixed
-order, so every change shows up as a one-line diff in Git.
+Every operation loads the data, applies the change in memory, validates the
+result and only then saves it, so an invalid change never reaches the disk.
 """
 
 from __future__ import annotations
 
 import datetime as dt
-import json
-import os
-import re
-import shutil
-import tempfile
 import threading
-from pathlib import Path
-from typing import Any
 
-STATUSES = ("open", "waiting", "review", "done")
-PRIORITIES = (0, 1, 2, 3, 4)  # 1 = most urgent, 0 = no priority set
-FIELD_ORDER = (
-    "id",
-    "prio",
-    "label",
-    "area",
-    "status",
-    "text",
-    "due",
-    "dueNote",
-    "ref",
-    "link",
-    "linkText",
-    "note",
-    "created",
-    "closed",
+from .backends import JsonBackend, SqliteBackend
+from .model import (
+    EDITABLE,
+    MAX_PRIO,
+    Data,
+    ValidationError,
+    area_key,
+    log_errors,
+    normalize,
+    parent_cycle,
+    task_errors,
 )
-EDITABLE = frozenset(FIELD_ORDER) - {"id", "created", "closed"}
-REQUIRED = ("id", "prio", "label", "area", "status", "text")
-MAX_TEXT = 2000
-_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
-
-class ValidationError(ValueError):
-    """Raised when a task or an update does not pass validation."""
-
-
-def _is_date(value: Any) -> bool:
-    if not isinstance(value, str) or not _DATE.match(value):
-        return False
-    try:
-        dt.date.fromisoformat(value)
-    except ValueError:
-        return False
-    return True
-
-
-def normalize(task: dict) -> dict:
-    """Return the task with canonical key order and empty fields dropped."""
-    out = {k: task[k] for k in FIELD_ORDER if task.get(k) not in (None, "")}
-    if "id" in out:
-        out["id"] = str(out["id"])
-    if "ref" in out:
-        out["ref"] = str(out["ref"])
-    return out
-
-
-def task_errors(task: dict, area_keys: set[str]) -> list[str]:
-    """List everything wrong with a single task (empty list = valid)."""
-    errors = [
-        f"missing field '{f}'" for f in REQUIRED if task.get(f) in (None, "")
-    ]
-    unknown = set(task) - set(FIELD_ORDER)
-    if unknown:
-        errors.append(f"unknown field(s): {', '.join(sorted(unknown))}")
-    if "prio" in task and (
-        isinstance(task["prio"], bool) or task["prio"] not in PRIORITIES
-    ):
-        errors.append(f"prio must be one of {PRIORITIES}")
-    if "status" in task and task["status"] not in STATUSES:
-        errors.append(f"status must be one of {STATUSES}")
-    if "area" in task and area_keys and task["area"] not in area_keys:
-        errors.append(f"unknown area '{task['area']}'")
-    for key in ("label", "text", "dueNote", "linkText", "note"):
-        if key in task and not isinstance(task[key], str):
-            errors.append(f"{key} must be a string")
-    if isinstance(task.get("text"), str) and len(task["text"]) > MAX_TEXT:
-        errors.append(f"text longer than {MAX_TEXT} characters")
-    for key in ("due", "created", "closed"):
-        if key in task and not _is_date(task[key]):
-            errors.append(f"{key} must be a date YYYY-MM-DD")
-    if "link" in task and not (
-        isinstance(task["link"], str) and re.match(r"^https?://", task["link"])
-    ):
-        errors.append("link must start with http:// or https://")
-    if task.get("status") == "done" and "closed" not in task:
-        errors.append("done task needs a 'closed' date")
-    return errors
+Backend = JsonBackend | SqliteBackend
 
 
 class Store:
-    """Read and write one data directory (thread-safe in one process)."""
+    """Read and change one backend (thread-safe in one process)."""
 
-    def __init__(self, data_dir: str | os.PathLike):
-        """Use ``data_dir`` as the folder holding ``tasks.jsonl``."""
-        self.dir = Path(data_dir)
-        self.tasks_path = self.dir / "tasks.jsonl"
+    def __init__(self, backend: Backend):
+        """Work on ``backend``."""
+        self.backend = backend
         self._lock = threading.Lock()
 
     # ---------- reading ----------
-    def _read_json(self, name: str, default: Any) -> Any:
-        path = self.dir / name
-        if not path.exists():
-            return default
-        with path.open(encoding="utf-8") as f:
-            return json.load(f)
-
-    def areas(self) -> list[dict]:
-        """Return the areas defined in ``areas.json``."""
-        return self._read_json("areas.json", {"areas": []}).get("areas", [])
-
-    def settings(self) -> dict:
-        """Return ``settings.json`` (title, language)."""
-        return self._read_json("settings.json", {})
-
-    def someday(self) -> dict:
-        """Return the someday / maybe lists from ``someday.json``."""
-        return self._read_json("someday.json", {"groups": []})
+    def load(self) -> Data:
+        """Return all data as it is stored now."""
+        return self.backend.load()
 
     def tasks(self) -> list[dict]:
-        """Return all tasks in file order."""
-        if not self.tasks_path.exists():
-            return []
-        out = []
-        with self.tasks_path.open(encoding="utf-8") as f:
-            for n, line in enumerate(f, 1):
-                if line.strip():
-                    try:
-                        out.append(json.loads(line))
-                    except json.JSONDecodeError as exc:
-                        raise ValidationError(
-                            f"tasks.jsonl line {n}: {exc.msg}"
-                        ) from exc
-        return out
+        """Return all tasks, active first."""
+        return self.load().tasks
 
     def snapshot(self) -> dict:
         """Return everything the app needs in one dictionary."""
-        return {
-            "settings": self.settings(),
-            "areas": self.areas(),
-            "tasks": self.tasks(),
-            "someday": self.someday(),
-        }
+        d = self.load()
+        return {"settings": d.settings, "areas": d.areas, "tasks": d.tasks}
 
-    # ---------- validation ----------
     def problems(self) -> list[str]:
-        """Validate the data directory and list human-readable problems."""
+        """Validate all data and list human-readable problems."""
         try:
-            tasks = self.tasks()
+            d = self.load()
         except ValidationError as exc:
             return [str(exc)]
-        keys = {a["key"] for a in self.areas()}
+        keys = {a["key"] for a in d.areas}
+        ids = {str(t.get("id")) for t in d.tasks}
         problems, seen = [], set()
-        for t in tasks:
+        for t in d.tasks:
             tid = str(t.get("id", "?"))
             if tid in seen:
                 problems.append(f"{tid}: duplicate id")
             seen.add(tid)
             problems += [f"{tid}: {e}" for e in task_errors(t, keys)]
+            if t.get("parent") and str(t["parent"]) not in ids:
+                problems.append(f"{tid}: parent '{t['parent']}' not found")
+        looping = parent_cycle(d.tasks)
+        if looping:
+            problems.append(f"{looping}: parent chain forms a loop")
         return problems
 
     def warnings(self) -> list[str]:
-        """List non-errors worth a look, e.g. refs to tasks kept elsewhere."""
+        """List things worth a look that are not errors."""
         try:
-            tasks = self.tasks()
+            return [
+                f"{i}: done task is still in tasks.jsonl (moved on next save)"
+                for i in self.backend.misplaced()
+            ]
         except ValidationError:
             return []
-        ids = {str(t.get("id")) for t in tasks}
-        return [
-            f"{t['id']}: ref '{t['ref']}' is not in this file"
-            for t in tasks
-            if t.get("ref") and str(t["ref"]) not in ids
-        ]
 
-    # ---------- writing ----------
-    def _write(self, tasks: list[dict]) -> None:
-        self.dir.mkdir(parents=True, exist_ok=True)
-        fd, tmp = tempfile.mkstemp(
-            dir=self.dir, prefix=".tasks-", suffix=".tmp"
-        )
-        try:
-            with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
-                for t in tasks:
-                    f.write(
-                        json.dumps(normalize(t), ensure_ascii=False) + "\n"
-                    )
-            os.replace(
-                tmp, self.tasks_path
-            )  # atomic: never a half-written file
-        except BaseException:
-            if os.path.exists(tmp):
-                os.unlink(tmp)
-            raise
-
+    # ---------- helpers ----------
     @staticmethod
-    def _next_id(tasks: list[dict]) -> str:
-        numeric = [
-            int(t["id"]) for t in tasks if str(t.get("id", "")).isdigit()
-        ]
-        return str(max(numeric, default=1000) + 1)
+    def _today(today: dt.date | None) -> str:
+        return (today or dt.date.today()).isoformat()
 
     @staticmethod
     def _clean(fields: dict) -> dict:
@@ -215,82 +91,228 @@ class Store:
             raise ValidationError(
                 f"field(s) not editable: {', '.join(sorted(bad))}"
             )
-        out = {}
-        for k, v in fields.items():
-            out[k] = v.strip() if isinstance(v, str) else v
-        return out
+        return {
+            k: v.strip() if isinstance(v, str) else v
+            for k, v in fields.items()
+        }
 
     @staticmethod
-    def _apply_status(task: dict, today: str) -> None:
-        if task.get("status") == "done":
-            task.setdefault("closed", today)
-        else:
-            task.pop("closed", None)
+    def _next_id(tasks: list[dict]) -> str:
+        numeric = [int(t["id"]) for t in tasks if str(t["id"]).isdigit()]
+        return str(max(numeric, default=1000) + 1)
 
+    @staticmethod
+    def _find(d: Data, task_id: str) -> int:
+        for n, t in enumerate(d.tasks):
+            if str(t["id"]) == str(task_id):
+                return n
+        raise KeyError(str(task_id))
+
+    @staticmethod
+    def _check(d: Data, changed: list[dict]) -> None:
+        keys = {a["key"] for a in d.areas}
+        ids = {str(t["id"]) for t in d.tasks}
+        errors = []
+        for t in changed:
+            errors += [f"{t['id']}: {e}" for e in task_errors(t, keys)]
+            if t.get("parent") and t["parent"] not in ids:
+                errors.append(f"{t['id']}: parent '{t['parent']}' not found")
+        looping = parent_cycle(d.tasks)
+        if looping:
+            errors.append(f"{looping}: parent chain forms a loop")
+        if errors:
+            raise ValidationError("; ".join(errors))
+
+    @staticmethod
+    def _apply(task: dict, fields: dict, today: str) -> dict:
+        new = {**task, **fields}
+        for k, v in fields.items():
+            if v in (None, ""):
+                new.pop(k, None)
+        if new.get("status") == "done":
+            new.setdefault("closed", today)
+        else:
+            new.pop("closed", None)
+        return normalize(new)
+
+    def _save(self, d: Data, changed: list[dict]) -> None:
+        self._check(d, changed)
+        self.backend.save(d, {t["id"] for t in changed})
+
+    # ---------- changing ----------
     def create(self, fields: dict, today: dt.date | None = None) -> dict:
-        """Validate and append a new task; return it with its new id."""
-        today_s = (today or dt.date.today()).isoformat()
+        """Validate and add a new task; return it with its new id."""
+        today_s = self._today(today)
         fields = self._clean(fields)
         with self._lock:
-            tasks = self.tasks()
-            task = {
-                "prio": 0,
-                "status": "open",
-                **fields,
-                "id": self._next_id(tasks),
-                "created": today_s,
-            }
-            self._apply_status(task, today_s)
-            task = normalize(task)
-            errors = task_errors(task, {a["key"] for a in self.areas()})
-            if errors:
-                raise ValidationError("; ".join(errors))
-            tasks.append(task)
-            self._write(tasks)
+            d = self.load()
+            task = self._apply(
+                {"prio": 0, "status": "open"},
+                {**fields, "id": self._next_id(d.tasks), "created": today_s},
+                today_s,
+            )
+            d.tasks.append(task)
+            self._save(d, [task])
         return task
+
+    def update_many(
+        self, task_ids: list[str], fields: dict, today: dt.date | None = None
+    ) -> list[dict]:
+        """Apply the same change to several tasks in one save.
+
+        Done tasks cannot be changed. Raises ``KeyError`` for an unknown id
+        and ``ValidationError`` for an invalid result; nothing is saved then.
+        """
+        today_s = self._today(today)
+        fields = self._clean(fields)
+        ids = list(dict.fromkeys(str(i) for i in task_ids))
+        if not ids:
+            raise ValidationError("no task ids given")
+        with self._lock:
+            d = self.load()
+            changed, moved = [], set()
+            for tid in ids:
+                n = self._find(d, tid)
+                old = d.tasks[n]
+                if old["status"] == "done":
+                    raise ValidationError(
+                        f"{tid}: a done task cannot be changed; "
+                        "reopen it as a new task"
+                    )
+                new = self._apply(old, fields, today_s)
+                d.tasks[n] = new
+                changed.append(new)
+                if new["status"] == "done":
+                    moved.add(tid)
+            if moved:  # appended at the end of their done file
+                d.tasks = [t for t in d.tasks if t["id"] not in moved] + [
+                    t for t in changed if t["id"] in moved
+                ]
+            self._save(d, changed)
+        return changed
 
     def update(
         self, task_id: str, fields: dict, today: dt.date | None = None
     ) -> dict:
-        """Change fields of one task; raise ``KeyError`` if it is missing."""
-        today_s = (today or dt.date.today()).isoformat()
-        fields = self._clean(fields)
-        task_id = str(task_id)
+        """Change one task; raise ``KeyError`` if it does not exist."""
+        return self.update_many([task_id], fields, today)[0]
+
+    def add_log(
+        self,
+        task_id: str,
+        kind: str,
+        text: str,
+        close: bool = False,
+        today: dt.date | None = None,
+    ) -> dict:
+        """Add a comment or a solution; ``close`` also marks the task done."""
+        today_s = self._today(today)
+        entry = {
+            "date": today_s,
+            "kind": kind,
+            "text": text.strip() if isinstance(text, str) else text,
+        }
+        errors = log_errors([entry])
+        if errors:
+            raise ValidationError("; ".join(errors))
+        if close and kind != "solution":
+            raise ValidationError("only a solution can close a task")
         with self._lock:
-            tasks = self.tasks()
-            i = next(
-                (
-                    n
-                    for n, t in enumerate(tasks)
-                    if str(t.get("id")) == task_id
-                ),
-                None,
+            d = self.load()
+            n = self._find(d, task_id)
+            t = d.tasks[n]
+            if t["status"] == "done":
+                raise ValidationError(f"{task_id}: the task is already done")
+            fields = {"status": "done"} if close else {}
+            new = self._apply(
+                {**t, "log": [*t.get("log", []), entry]}, fields, today_s
             )
-            if i is None:
-                raise KeyError(task_id)
-            t = tasks[i]
-            new = {**t, **fields}
-            for k, v in fields.items():
-                if v in (None, ""):
-                    new.pop(k, None)
-            if "status" in fields and fields["status"] != t.get("status"):
-                new.pop("closed", None)
-            self._apply_status(new, today_s)
-            new = normalize(new)
-            errors = task_errors(new, {a["key"] for a in self.areas()})
-            if errors:
-                raise ValidationError("; ".join(errors))
-            tasks[i] = new
-            self._write(tasks)
+            d.tasks[n] = new
+            if close:  # moves to the end of its done file
+                d.tasks = [x for x in d.tasks if x["id"] != new["id"]] + [new]
+            self._save(d, [new])
         return new
 
+    def reopen_as_new(
+        self,
+        task_id: str,
+        note: str | None = None,
+        today: dt.date | None = None,
+    ) -> dict:
+        """Copy a done task into a new open one that points back to it.
 
-def init_data_dir(data_dir: Path, sample_dir: Path) -> bool:
-    """Copy the sample data into ``data_dir`` if it has no tasks yet."""
-    if (data_dir / "tasks.jsonl").exists():
-        return False
-    data_dir.mkdir(parents=True, exist_ok=True)
-    for src in sample_dir.iterdir():
-        if src.is_file() and not (data_dir / src.name).exists():
-            shutil.copy2(src, data_dir / src.name)
-    return True
+        ``note`` is the comment written on the new task; the app sends it in
+        the user's language. The done task itself stays as it is.
+        """
+        today_s = self._today(today)
+        with self._lock:
+            d = self.load()
+            old = d.tasks[self._find(d, task_id)]
+            if old["status"] != "done":
+                raise ValidationError(f"{task_id}: only done tasks reopen")
+            parent = old.get("parent")
+            if parent and d.tasks[self._find(d, parent)]["status"] == "done":
+                parent = None
+            text = (note or "").strip() or (
+                f"Reopened from {old['id']} (closed {old['closed']})."
+            )
+            task = normalize(
+                {
+                    "id": self._next_id(d.tasks),
+                    "prio": old["prio"],
+                    "area": old.get("area"),
+                    "status": "open",
+                    "text": old["text"],
+                    "parent": parent,
+                    "log": [
+                        {"date": today_s, "kind": "comment", "text": text}
+                    ],
+                    "created": today_s,
+                }
+            )
+            d.tasks.append(task)
+            self._save(d, [task])
+        return task
+
+    def compact_priorities(self) -> list[dict]:
+        """Close the gaps between priorities, keeping their order.
+
+        The priorities of open and in-progress tasks become 1, 2, 3, ...
+        (0 stays "no priority"); done tasks keep theirs. Returns the tasks
+        that changed.
+        """
+        with self._lock:
+            d = self.load()
+            used = sorted(
+                {t["prio"] for t in d.tasks if t["status"] != "done"} - {0}
+            )
+            new_prio = {p: n for n, p in enumerate(used, 1)}
+            changed = []
+            for n, t in enumerate(d.tasks):
+                if t["status"] == "done" or t["prio"] == 0:
+                    continue
+                if new_prio[t["prio"]] != t["prio"]:
+                    d.tasks[n] = {**t, "prio": new_prio[t["prio"]]}
+                    changed.append(d.tasks[n])
+            if changed:
+                self._save(d, changed)
+        return changed
+
+    def add_area(self, name: str) -> dict:
+        """Create an area from its display name and return it."""
+        name = name.strip() if isinstance(name, str) else ""
+        if not name or len(name) > 60:
+            raise ValidationError("area name must have 1 to 60 characters")
+        with self._lock:
+            d = self.load()
+            for a in d.areas:
+                if a["name"].casefold() == name.casefold():
+                    return a  # already there: reuse it
+            area = {"key": area_key(name, {a["key"] for a in d.areas}),
+                    "name": name}  # fmt: skip
+            d.areas.append(area)
+            self.backend.save(d, set())
+        return area
+
+
+__all__ = ["MAX_PRIO", "Store", "ValidationError"]

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import mimetypes
+import re
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -25,8 +26,12 @@ STATIC = {
 MAX_BODY = 64 * 1024
 
 
-def make_handler(store: Store, port: int):
-    """Build a request handler class bound to ``store`` and ``port``."""
+def make_handler(store: Store, port: int, mode: dict | None = None):
+    """Build a request handler class bound to ``store`` and ``port``.
+
+    ``mode`` (test or not, json or sqlite) is passed on to the page.
+    """
+    mode = mode or {"test": False, "storage": "json"}
     allowed_hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
 
     class Handler(BaseHTTPRequestHandler):
@@ -98,7 +103,9 @@ def make_handler(store: Store, port: int):
             path = urlsplit(self.path).path
             if path == "/api/data":
                 try:
-                    return self._json(HTTPStatus.OK, store.snapshot())
+                    return self._json(
+                        HTTPStatus.OK, {**store.snapshot(), "mode": mode}
+                    )
                 except ValidationError as exc:
                     return self._json(
                         HTTPStatus.INTERNAL_SERVER_ERROR, {"error": str(exc)}
@@ -113,43 +120,86 @@ def make_handler(store: Store, port: int):
                 f"{ctype}; charset=utf-8",
             )
 
+        def _run(self, status: int, action) -> None:
+            """Call ``action`` and turn store errors into HTTP errors."""
+            try:
+                self._json(status, action())
+            except KeyError as exc:
+                self._json(
+                    HTTPStatus.NOT_FOUND, {"error": f"no task {exc.args[0]}"}
+                )
+            except ValidationError as exc:
+                self._json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+
         def do_POST(self):
             if not self._host_ok():
                 return
-            if urlsplit(self.path).path != "/api/tasks":
+            path = urlsplit(self.path).path
+            action = re.fullmatch(r"/api/tasks/([^/]+)/(log|reopen)", path)
+            known = ("/api/tasks", "/api/areas", "/api/priorities/compact")
+            if path not in known and not action:
                 return self._json(HTTPStatus.NOT_FOUND, {"error": "not found"})
             data = self._body()
             if data is None:
                 return
-            try:
-                self._json(HTTPStatus.CREATED, store.create(data))
-            except ValidationError as exc:
-                self._json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+            if path == "/api/priorities/compact":
+                return self._run(HTTPStatus.OK, store.compact_priorities)
+            if path == "/api/areas":
+                return self._run(
+                    HTTPStatus.CREATED,
+                    lambda: store.add_area(data.get("name")),
+                )
+            if path == "/api/tasks":
+                return self._run(
+                    HTTPStatus.CREATED, lambda: store.create(data)
+                )
+            task_id = unquote(action.group(1))
+            if action.group(2) == "reopen":
+                return self._run(
+                    HTTPStatus.CREATED,
+                    lambda: store.reopen_as_new(task_id, data.get("note")),
+                )
+            self._run(
+                HTTPStatus.CREATED,
+                lambda: store.add_log(
+                    task_id,
+                    data.get("kind"),
+                    data.get("text"),
+                    close=data.get("close") is True,
+                ),
+            )
 
         def do_PATCH(self):
             if not self._host_ok():
                 return
             path = urlsplit(self.path).path
-            if not path.startswith("/api/tasks/"):
+            if path != "/api/tasks" and not path.startswith("/api/tasks/"):
                 return self._json(HTTPStatus.NOT_FOUND, {"error": "not found"})
             data = self._body()
             if data is None:
                 return
-            task_id = unquote(path.removeprefix("/api/tasks/"))
-            try:
-                self._json(HTTPStatus.OK, store.update(task_id, data))
-            except KeyError:
-                self._json(
-                    HTTPStatus.NOT_FOUND, {"error": f"no task {task_id}"}
+            if path == "/api/tasks":  # bulk: {"ids": [...], "fields": {...}}
+                ids, fields = data.get("ids"), data.get("fields")
+                if not isinstance(ids, list) or not isinstance(fields, dict):
+                    return self._json(
+                        HTTPStatus.BAD_REQUEST,
+                        {"error": "expected {ids: [...], fields: {...}}"},
+                    )
+                return self._run(
+                    HTTPStatus.OK, lambda: store.update_many(ids, fields)
                 )
-            except ValidationError as exc:
-                self._json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+            task_id = unquote(path.removeprefix("/api/tasks/"))
+            self._run(HTTPStatus.OK, lambda: store.update(task_id, data))
 
     return Handler
 
 
-def make_server(store: Store, port: int = 8765) -> ThreadingHTTPServer:
+def make_server(
+    store: Store, port: int = 8765, mode: dict | None = None
+) -> ThreadingHTTPServer:
     """Bind to localhost. ``port=0`` picks a free port (used by the tests)."""
     server = ThreadingHTTPServer(("127.0.0.1", port), BaseHTTPRequestHandler)
-    server.RequestHandlerClass = make_handler(store, server.server_address[1])
+    server.RequestHandlerClass = make_handler(
+        store, server.server_address[1], mode
+    )
     return server

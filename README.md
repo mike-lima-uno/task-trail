@@ -1,9 +1,8 @@
 # Task Trail
 
-A local, Git-friendly task backlog. Your tasks live in a plain JSON Lines file
-on your own computer. A small Python server shows them in the browser, and every
-click is written back to that file at once. Commit the file and Git becomes the
-history of what you planned and what you got done.
+A local, Git-friendly task backlog. Your tasks live in plain JSON Lines files
+on your own computer, or in an SQLite database if you prefer. A small Python
+server shows them in the browser, and every click is saved at once.
 
 ![Task Trail with demo data](docs/screenshot.png)
 
@@ -11,50 +10,57 @@ history of what you planned and what you got done.
 
 - **No cloud, no account.** The server binds to `127.0.0.1` only, so your data never leaves your machine.
 - **No dependencies.** Python 3.10+ standard library and one HTML page. Nothing to `pip install`.
-- **Diffs you can read.** One task per line, keys in a fixed order. Ticking a task off is a one-line change in `git diff`.
-- **Editable by hand.** It is just text. Fix a typo in your editor and the page picks it up when the window gets focus again.
+- **Diffs you can read.** One task per line, keys in a fixed order. A change is a one-line change in `git diff`.
+- **Simple on purpose.** Three states, like on paper: to do, in progress, done.
 
 ## Features
 
-- Priority tabs (P1–P4 and "no priority") with live counts
+- Priorities are plain numbers (1 = most urgent, 0 = none), shown as P1, P2, P3, P4+ and none. "Reorder priorities" closes the gaps after asking
 - A deadline rail: dated tasks sorted by date, overdue in red. Click one to jump to the task
-- Filters by area, full-text search, and "only waiting for a reply"
-- Tick a task to mark it done (records the `closed` date). Untick to reopen
-- Shift+click a task's text to switch it between *open* and *waiting*
-- A "probably done" review section with *confirm* / *reopen* buttons
-- Add tasks from the page. Labels autocomplete and pick their usual area
-- Links on tasks, references between tasks (`ref`), and a "someday / maybe" list
-- UI in English or Brazilian Portuguese (`settings.json`)
-- Light and dark mode follow the system
+- Subtasks are shown under their main task, with a "2/3 subtasks" counter
+- Comments and solutions on every task. Adding a solution asks whether to close the task
+- Done is final: a done task moves to `done/<year>.jsonl` and is never changed again. "Reopen as new" copies it into a new task
+- Links written in a task or a comment are listed under it
+- Select several tasks to change priority, status or area, or to group them under a main task
+- Areas are optional and can be created on the spot
+- Search, area filters, light and dark mode
+- Nine languages: English, German, French, Spanish, Italian, Russian, Ukrainian, and Portuguese from Brazil and from Portugal
 
 ## Quick start
 
 ```bash
 git clone https://github.com/mike-lima-uno/task-trail.git
 cd task-trail
-python -m task_trail          # Windows: double-click start.bat
+python -m task_trail --test     # Windows: start.bat --test
 ```
 
-The browser opens at <http://127.0.0.1:8765/>. On the first run, `data/` is
-created from `sample-data/`, so you start with the demo backlog. Replace it with
-your own tasks.
+The browser opens the demo at <http://127.0.0.1:8766/>. When you are ready
+for your own tasks, start it without `--test` (port 8765).
 
-```bash
-python -m task_trail validate             # check data/ for errors
-python -m task_trail --data D:/my-tasks   # use another data folder
-python -m task_trail --port 8766 --no-browser
-```
+| Command (Windows: `start.bat …`) | Data |
+|---|---|
+| `python -m task_trail` | your tasks, JSON files in `data/json/` |
+| `python -m task_trail --sqlite` | your tasks, SQLite in `data/sqlite/tasktrail.db` |
+| `python -m task_trail --test` | demo, a working copy in `sample/json/` |
+| `python -m task_trail --test --sqlite` | demo as SQLite in `sample/sqlite/` |
+| `python -m task_trail --test --reset` | demo back to the original |
+| `python -m task_trail validate` | check the data (add `--test` / `--sqlite`) |
+
+The demo and your own data can run at the same time, on different ports.
+
+You do not need to create any folder: on the first start Task Trail creates
+`data/json/` (with `done/`, `settings.json` and `areas.json`) and
+`data/sqlite/`, and prints what it made. A new SQLite database for your own
+tasks starts empty, with your settings; the demo database starts with the
+demo data. `sample/json/` and `sample/sqlite/` are working copies made from
+`sample/data/`, so testing never changes the files kept in Git.
 
 ## JSON by default, SQLite if you want
 
-Task Trail is built to run on a **JSON Lines file**. There is no database to
-install, and every change is a readable line in `git diff`. If you would rather
-work with SQL, [`sql-reference/`](sql-reference/README.md) has the same data
-model for **SQLite**, one query per file: the schema, the demo data and
-everyday queries. You can build a database with
-`python sql-reference/build_db.py` or with the `sqlite3` tool, which you
-download and run on your own computer. This is optional, and the app itself
-does not use it.
+JSON Lines is the default: nothing to install, and `git diff` shows every
+change. With `--sqlite` the same app keeps the same data in an SQLite file
+instead. The schema is in [`reference/sqlite/`](reference/sqlite/README.md),
+together with everyday queries, one per file.
 
 ## Keeping your own data private
 
@@ -70,59 +76,82 @@ git remote add origin https://github.com/<you>/task-trail-data.git   # private!
 git push -u origin main
 ```
 
-Code and data now have separate histories. The code repo can be public, and
-the data repo stays private.
-
 ## Data format
 
-`data/tasks.jsonl`: one task per line.
+`data/json/tasks.jsonl` holds the tasks to do and in progress, one per line.
+`data/json/done/2026.jsonl` holds the tasks closed in 2026.
 
 ```json
-{"id": "1003", "prio": 1, "label": "JOBS", "area": "work", "status": "open", "text": "Update the CV and send it to the recruiter.", "due": "2026-12-07", "link": "https://example.com/job", "linkText": "Job posting", "created": "2026-12-01"}
+{"id": "1004", "prio": 2, "area": "work", "status": "open", "text": "Prepare a project walkthrough.", "parent": "1003", "log": [{"date": "2026-12-07", "kind": "comment", "text": "Ten minutes max."}], "created": "2026-12-01"}
 ```
 
 | Field | Required | Meaning |
 |---|---|---|
-| `id` | yes | Unique string. New tasks get the next number |
-| `prio` | yes | `1` (urgent) … `4`, or `0` for none |
-| `label` | yes | Short tag, e.g. `TAXES` |
-| `area` | yes | A key from `areas.json` |
-| `status` | yes | `open`, `waiting`, `review` (probably done) or `done` |
-| `text` | yes | What to do |
-| `due`, `dueNote` | no | Date `YYYY-MM-DD` and an optional human label for it |
-| `ref` | no | Id of a related task |
-| `link`, `linkText` | no | An `http(s)` link shown on the task |
-| `note` | no | Extra context, e.g. why it is done |
-| `created`, `closed` | no | Set automatically by the app |
+| `id` | yes | Unique number as text. New tasks get the next number |
+| `prio` | yes | `1` (most urgent) and up, `0` for none |
+| `status` | yes | `open` (to do), `in_progress` (someone is on it, or waiting for an answer) or `done` |
+| `text` | yes | What to do. Links in it are listed under the task |
+| `area` | no | A key from `areas.json` |
+| `due` | no | Date `YYYY-MM-DD` |
+| `parent` | no | Id of the main task, for a subtask |
+| `log` | no | Comments and solutions: `date`, `kind` (`comment` or `solution`), `text` |
+| `created`, `closed` | no | Set by the app |
 
-The other files in the data folder:
-
-- `areas.json`: the areas you group tasks by
-- `settings.json`: page title and language (`en` or `pt-BR`)
-- `someday.json`: loose ideas grouped by topic
+The same folder has `areas.json` (the areas) and `settings.json` (page title
+and language: `en`, `de`, `fr`, `es`, `it`, `ru`, `uk`, `pt-BR` or `pt-PT`). A string missing
+in a language falls back to English.
 
 ## Project layout
 
 ```
-task_trail/   store.py (read, validate, atomic write) · server.py (HTTP + JSON API) · __main__.py (CLI)
-app/          index.html · app.js · style.css · i18n.js
-sample-data/  demo backlog used for the first run and in CI
-sql-reference/ optional SQLite version: schema, demo data, queries (one per file)
-tests/        unittest suite for the store and the API
+task_trail/      model.py (rules) · store.py (operations) · backends.py (JSON, SQLite)
+                 workspace.py (folders) · server.py (HTTP + JSON API) · __main__.py
+app/             index.html · app.js · style.css · i18n.js
+sample/data/     demo data, kept in Git
+reference/sqlite schema (used by --sqlite) and example queries
+tests/           unittest suite, run against both backends
 ```
 
 ### API
 
 | Method | Path | Body |
 |---|---|---|
-| `GET` | `/api/data` | Returns settings, areas, tasks and the someday list |
+| `GET` | `/api/data` | Returns settings, areas, tasks and the mode |
 | `POST` | `/api/tasks` | New task fields, returns the created task |
-| `PATCH` | `/api/tasks/<id>` | Fields to change, e.g. `{"status": "done"}` |
+| `PATCH` | `/api/tasks/<id>` | Fields to change, e.g. `{"prio": 2}` |
+| `PATCH` | `/api/tasks` | `{"ids": [...], "fields": {...}}`: the same change for several tasks |
+| `POST` | `/api/tasks/<id>/log` | `{"kind": "comment" \| "solution", "text": "...", "close": true}` |
+| `POST` | `/api/tasks/<id>/reopen` | Copy a done task into a new open one |
+| `POST` | `/api/areas` | `{"name": "Garden"}`, returns the new area |
+| `POST` | `/api/priorities/compact` | Close the gaps between priorities, returns the changed tasks |
 
 The server only answers requests addressed to `127.0.0.1` / `localhost`, which
 blocks DNS rebinding. It only accepts JSON bodies, which blocks cross-site form
-posts. Writes go to a temporary file first and then replace `tasks.jsonl`
-atomically.
+posts. JSON files are written to a temporary file first and then replaced
+atomically. Every change is validated before it is saved.
+
+## Help with translations
+
+Task Trail speaks English, German, French, Spanish, Italian, Russian,
+Ukrainian, and Portuguese from Brazil and from Portugal. Apart from English
+and Brazilian Portuguese, the translations have not been checked by native
+speakers yet, so some words may sound odd. Corrections are very welcome.
+
+All interface text is in one file, [`app/i18n.js`](app/i18n.js): one block per
+language, with the same keys as the English block. There are two ways to send
+a correction:
+
+- **Edit the file and open a pull request.** Change only the text between the
+  quotes, keep the keys and the `${...}` placeholders as they are, and open the
+  pull request against the `dev` branch (see [WORKFLOW.md](WORKFLOW.md)). You
+  can also edit the file directly on GitHub with the pencil button: GitHub
+  creates the branch and the pull request for you.
+- **Open an issue** if you prefer not to touch the code. Name the language,
+  write the current text and the text you suggest, for example
+  *"de: 'Fällig am' → 'Fälligkeitsdatum'"*. Someone will make the change.
+
+A new language is welcome too: copy the English block, translate it, and add
+the language code to `settings.json`. A text left out falls back to English.
 
 ## Development
 

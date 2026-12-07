@@ -14,4 +14,4 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: pip install ruff && ruff check .
       - run: python -m unittest -v
-      - run: python -m task_trail validate --data sample-data
+      - run: python -m task_trail validate --test
