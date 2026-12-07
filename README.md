@@ -1,19 +1,68 @@
 # Task Trail
 
-A local, Git-friendly task backlog. Your tasks live in plain JSON Lines files
-on your own computer, or in an SQLite database if you prefer. A small Python
-server shows them in the browser, and every click is saved at once.
+Table of Contents
+
+<!-- vscode-markdown-toc -->
+* [Introduction](#Introduction)
+	* [Who is it for](#Whoisitfor)
+* [Why](#Why)
+* [Features](#Features)
+* [Getting Started](#GettingStarted)
+	* [Requirements](#Requirements)
+	* [Installation](#Installation)
+	* [Usage](#Usage)
+* [JSON by default, SQLite if you want](#JSONbydefaultSQLiteifyouwant)
+* [Keeping your own data private](#Keepingyourowndataprivate)
+* [Data format](#Dataformat)
+* [Project Structure](#ProjectStructure)
+	* [API](#API)
+* [Short guide about the git flow](#Shortguideaboutthegitflow)
+* [Help with translations](#Helpwithtranslations)
+* [Contributing](#Contributing)
+* [Development](#Development)
+* [License](#License)
+* [Development Notes](#DevelopmentNotes)
+* [About the Author](#AbouttheAuthor)
+
+<!-- vscode-markdown-toc-config
+	numbering=false
+	autoSave=true
+	/vscode-markdown-toc-config -->
+<!-- /vscode-markdown-toc -->
+
+## <a name='Introduction'></a>Introduction
+
+Task Trail is a local, Git-friendly task backlog. Your tasks live in plain
+JSON Lines files on your own computer, or in an SQLite database if you prefer.
+A small Python server shows them in your browser, and every click is saved at
+once.
 
 ![Task Trail with demo data](docs/screenshot.png)
 
-## Why
+### <a name='Whoisitfor'></a>Who is it for
+
+Task Trail is made for two kinds of people:
+
+- **People who simply want to use it.** You do not need to be a programmer.
+  The app runs only on your own computer: there is no account, no cloud and no
+  tracking, and it never asks anything about you or your data. Your tasks stay
+  in a folder you can see, copy and back up.
+- **Developers who want to contribute.** The code is small, tested and has no
+  dependencies. See [Contributing](#Contributing).
+
+Running only on your machine has a price, and it is on purpose: Task Trail
+does not sync with your phone, does not send reminders and does not connect to
+web services such as Google Calendar. If you need that, a cloud app is the
+better choice. If you want your tasks to stay with you, read on.
+
+## <a name='Why'></a>Why
 
 - **No cloud, no account.** The server binds to `127.0.0.1` only, so your data never leaves your machine.
 - **No dependencies.** Python 3.10+ standard library and one HTML page. Nothing to `pip install`.
 - **Diffs you can read.** One task per line, keys in a fixed order. A change is a one-line change in `git diff`.
 - **Simple on purpose.** Three states, like on paper: to do, in progress, done.
 
-## Features
+## <a name='Features'></a>Features
 
 - Priorities are plain numbers (1 = most urgent, 0 = none), shown as P1, P2, P3, P4+ and none. "Reorder priorities" closes the gaps after asking
 - A deadline rail: dated tasks sorted by date, overdue in red. Click one to jump to the task
@@ -28,16 +77,31 @@ server shows them in the browser, and every click is saved at once.
 - Search, area filters, light and dark mode
 - Nine languages: English, German, French, Spanish, Italian, Russian, Ukrainian, and Portuguese from Brazil and from Portugal
 
-## Quick start
+## <a name='GettingStarted'></a>Getting Started
+
+### <a name='Requirements'></a>Requirements
+
+- [Python](https://www.python.org/downloads/) 3.10 or newer. On Windows, tick
+  "Add python.exe to PATH" during the installation.
+- A modern web browser.
+- [Git](https://git-scm.com/) is optional: you can also download the project
+  as a ZIP file from GitHub (**Code → Download ZIP**).
+
+### <a name='Installation'></a>Installation
 
 ```bash
 git clone https://github.com/mike-lima-uno/task-trail.git
 cd task-trail
-python -m task_trail --test     # Windows: start.bat --test
 ```
 
-The browser opens the demo at <http://127.0.0.1:8766/>. When you are ready
-for your own tasks, start it without `--test` (port 8765).
+### <a name='Usage'></a>Usage
+
+On Windows, double-click `start.bat`. On any system, run
+`python -m task_trail`. The browser opens the app; close the console window
+to stop it.
+
+Try it first with the demo data: `start.bat --test` opens it at
+<http://127.0.0.1:8766/>. Your own tasks run without `--test`, on port 8765.
 
 | Command (Windows: `start.bat …`) | Data |
 |---|---|
@@ -57,14 +121,14 @@ tasks starts empty, with your settings; the demo database starts with the
 demo data. `sample/json/` and `sample/sqlite/` are working copies made from
 `sample/data/`, so testing never changes the files kept in Git.
 
-## JSON by default, SQLite if you want
+## <a name='JSONbydefaultSQLiteifyouwant'></a>JSON by default, SQLite if you want
 
 JSON Lines is the default: nothing to install, and `git diff` shows every
 change. With `--sqlite` the same app keeps the same data in an SQLite file
 instead. The schema is in [`reference/sqlite/`](reference/sqlite/README.md),
 together with everyday queries, one per file.
 
-## Keeping your own data private
+## <a name='Keepingyourowndataprivate'></a>Keeping your own data private
 
 `data/` is listed in `.gitignore`, so your personal tasks never end up in this
 repository. To version them anyway, make `data/` a separate **private** repo:
@@ -78,7 +142,7 @@ git remote add origin https://github.com/<you>/task-trail-data.git   # private!
 git push -u origin main
 ```
 
-## Data format
+## <a name='Dataformat'></a>Data format
 
 `data/json/tasks.jsonl` holds the tasks to do and in progress, one per line.
 `data/json/done/2026.jsonl` holds the tasks closed in 2026.
@@ -103,7 +167,7 @@ The same folder has `areas.json` (the areas) and `settings.json` (page title
 and language: `en`, `de`, `fr`, `es`, `it`, `ru`, `uk`, `pt-BR` or `pt-PT`). A string missing
 in a language falls back to English.
 
-## Project layout
+## <a name='ProjectStructure'></a>Project Structure
 
 ```
 task_trail/      model.py (rules) · store.py (operations) · backends.py (JSON, SQLite)
@@ -115,7 +179,7 @@ reference/sqlite schema (used by --sqlite) and example queries
 tests/           unittest suite, run against both backends
 ```
 
-### API
+### <a name='API'></a>API
 
 | Method | Path | Body |
 |---|---|---|
@@ -136,7 +200,24 @@ blocks DNS rebinding. It only accepts JSON bodies, which blocks cross-site form
 posts. JSON files are written to a temporary file first and then replaced
 atomically. Every change is validated before it is saved.
 
-## Help with translations
+## <a name='Shortguideaboutthegitflow'></a>Short guide about the git flow
+
+This project uses two branches: development commits go to `dev`, and `main` is
+fast-forwarded when the work is ready. The full guide, with a diagram, is in
+[WORKFLOW.md](WORKFLOW.md).
+
+```bash
+git switch dev
+ruff check . && python -m unittest
+git add -A && git diff --cached --check
+git commit -m "Describe the change"
+
+git switch main
+git merge --ff-only dev
+git switch dev
+```
+
+## <a name='Helpwithtranslations'></a>Help with translations
 
 Task Trail speaks English, German, French, Spanish, Italian, Russian,
 Ukrainian, and Portuguese from Brazil and from Portugal. Apart from English
@@ -149,7 +230,7 @@ a correction:
 
 - **Edit the file and open a pull request.** Change only the text between the
   quotes, keep the keys and the `${...}` placeholders as they are, and open the
-  pull request against the `dev` branch (see [WORKFLOW.md](WORKFLOW.md)). You
+  pull request against the `dev` branch (see [CONTRIBUTING.md](CONTRIBUTING.md)). You
   can also edit the file directly on GitHub with the pencil button: GitHub
   creates the branch and the pull request for you.
 - **Open an issue** if you prefer not to touch the code. Name the language,
@@ -159,7 +240,13 @@ a correction:
 A new language is welcome too: copy the English block, translate it, and add
 the language code to `settings.json`. A text left out falls back to English.
 
-## Development
+## <a name='Contributing'></a>Contributing
+
+Bug reports, ideas, translations and code are welcome. Please read
+[CONTRIBUTING.md](CONTRIBUTING.md) first. What is planned next is in
+[ROADMAP.md](ROADMAP.md).
+
+## <a name='Development'></a>Development
 
 ```bash
 python -m unittest -v
@@ -171,9 +258,41 @@ All code, comments and documentation are in English. Python follows
 and [PEP 257](https://peps.python.org/pep-0257/) (docstrings). CI runs the
 style check and the tests on Linux and Windows with Python 3.10 and 3.13.
 
-Branches and commits: [WORKFLOW.md](WORKFLOW.md) (`dev` → `main`, fast-forward only).
 Short guides: [GitHub CLI](docs/gh-cli.md) · [Ruff](docs/ruff.md).
 
-## License
+## <a name='License'></a>License
 
-MIT
+Copyright (c) 2026 Cicero Lima
+
+This project is licensed under the MIT License: see the [LICENSE](LICENSE)
+file for the full text. In short, you may use, copy, change and share the code,
+also in commercial projects, as long as the copyright notice and the license
+text stay with it. The software comes without any warranty.
+
+## <a name='DevelopmentNotes'></a>Development Notes
+
+Parts of the implementation and documentation were developed with assistance
+from an AI coding assistant. The author reviewed and remains responsible for
+the final code.
+
+## <a name='AbouttheAuthor'></a>About the Author
+
+I'm [mike-lima-uno](https://github.com/mike-lima-uno).
+
+Cicero Lima holds an M.Sc. in Mechanical Engineering and is a PCAP-certified
+Python developer. He is currently attending a German FIAE training program
+with the goal of becoming an IHK-certified IT professional.
+
+After many years of developing with Python, Siemens PLCs and WinCC, and later
+with JavaScript, Google Workspace and Google Apps Script, he enjoys building
+practical applications and understanding how software works from the ground
+up. His interests include Python development, algorithms, Linux and
+open source, IT security and software architecture.
+
+Task Trail started as a way to replace a pile of paper to-do lists with
+something simple, private and version-controlled, and grew into a small,
+well-tested project to share with fellow students.
+
+Feedback, code reviews and suggestions are always welcome:
+[LinkedIn](https://de.linkedin.com/in/cicero-mlima) ·
+[GitHub](https://github.com/mike-lima-uno)
