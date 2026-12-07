@@ -9,7 +9,9 @@ from __future__ import annotations
 import datetime as dt
 import threading
 import time
+from pathlib import Path
 
+from . import restore
 from .backends import JsonBackend, SqliteBackend
 from .model import (
     EDITABLE,
@@ -30,9 +32,19 @@ UNDO_SECONDS = 60  # a task just marked done can be taken back this long
 class Store:
     """Read and change one backend (thread-safe in one process)."""
 
-    def __init__(self, backend: Backend):
-        """Work on ``backend``."""
+    def __init__(self, backend: Backend, restore_dir: Path | None = None):
+        """Work on ``backend``; restore points go to ``restore_dir``.
+
+        By default that is ``restore/`` next to the data, for example
+        ``data/restore`` for ``data/json`` and ``data/sqlite``.
+        """
         self.backend = backend
+        base = (
+            backend.dir
+            if isinstance(backend, JsonBackend)
+            else backend.path.parent
+        )
+        self.restore_dir = restore_dir or base.parent / "restore"
         self._lock = threading.Lock()
         # id -> (when it was closed, the task before, its position before)
         self._recent: dict[str, tuple[float, dict, int]] = {}
@@ -345,6 +357,33 @@ class Store:
             if changed:
                 self._save(d, changed)
         return changed
+
+    # ---------- restore points ----------
+    def create_restore_point(self, note: str = "") -> dict:
+        """Save a full copy of the data and return its description."""
+        with self._lock:
+            return restore.create_point(self.backend, self.restore_dir, note)
+
+    def restore_points(self) -> list[dict]:
+        """List the restore points for this storage, newest first."""
+        return restore.list_points(self.backend, self.restore_dir)
+
+    def restore(self, name: str) -> dict:
+        """Bring back the data of point ``name``.
+
+        The current state is saved as a new point first, so a restore can
+        itself be undone. Returns that safety point.
+        """
+        with self._lock:
+            names = {p["name"] for p in self.restore_points()}
+            if name not in names:
+                raise KeyError(name)
+            safety = restore.create_point(
+                self.backend, self.restore_dir, f"before restoring {name}"
+            )
+            restore.restore_point(self.backend, self.restore_dir, name)
+            self._recent.clear()  # undo no longer matches the data
+        return safety
 
     def add_area(self, name: str) -> dict:
         """Create an area from its display name and return it."""

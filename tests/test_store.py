@@ -178,6 +178,27 @@ class StoreCases:
         self.assertLess(after["1008"], after["1005"])
         self.assertEqual(self.store.compact_priorities(), [])
 
+    def test_restore_point_round_trip(self):
+        before = self.store.snapshot()
+        point = self.store.create_restore_point("test")
+        self.assertEqual(point["note"], "test")
+        self.store.update_many(["1005", "1007"], {"status": "done"})
+        self.store.create({"text": "after the point"})
+        safety = self.store.restore(point["name"])
+        after = self.store.snapshot()
+        self.assertEqual(after["tasks"], before["tasks"])
+        self.assertEqual(self.store.undo_left(), {})
+        names = [p["name"] for p in self.store.restore_points()]
+        self.assertIn(point["name"], names)
+        self.assertIn(safety["name"], names)  # the state before restoring
+        self.store.restore(safety["name"])  # a restore can be undone
+        self.assertEqual(len(self.store.tasks()), len(before["tasks"]) + 1)
+
+    def test_restore_unknown_point(self):
+        for name in ("nope", "../json", ""):
+            with self.subTest(name=name), self.assertRaises(KeyError):
+                self.store.restore(name)
+
     def test_add_area_and_use_it(self):
         a = self.store.add_area("  Família & casa ")
         self.assertEqual(a, {"key": "familia-casa", "name": "Família & casa"})

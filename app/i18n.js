@@ -8,6 +8,7 @@ const slavicPlural = (n, one, few, many) => {  // Russian and Ukrainian
 };
 window.I18N = {
   en: {
+    mCreate: 'Create restore point', mRestore: 'Restore state', pointMade: d => `Restore point created: ${d}.`, noPoints: 'No restore points yet.', restoreAsk: d => `Replace all current data with the state of ${d}? A restore point of the current state is made first.`, restoreYes: 'Yes, restore', restoredMsg: d => `Restored to ${d}.`, autoPoint: d => `before restoring ${d}`, menuLabel: 'Menu',
     undo: 'Undo', undoToast: id => `Task ${id} done.`, selectTask: id => `Select ${id}`,
     deadlines: 'Deadlines', search: 'Search tasks', selectMode: 'Select',
     newTask: '+ New task', fText: 'Task', fArea: 'Area', fPrio: 'Priority', fDue: 'Due date',
@@ -42,6 +43,7 @@ window.I18N = {
     links: 'Links', testMode: storage => `TEST · ${storage === 'sqlite' ? 'SQLite' : 'JSON'}`, dateSep: '/',
   },
   'pt-BR': {
+    mCreate: 'Criar ponto de restauração', mRestore: 'Restaurar estado', pointMade: d => `Ponto de restauração criado: ${d}.`, noPoints: 'Ainda não há pontos de restauração.', restoreAsk: d => `Substituir todos os dados atuais pelo estado de ${d}? Antes, é criado um ponto com o estado atual.`, restoreYes: 'Sim, restaurar', restoredMsg: d => `Estado de ${d} restaurado.`, autoPoint: d => `antes de restaurar ${d}`, menuLabel: 'Menu',
     undo: 'Desfazer', undoToast: id => `Tarefa ${id} concluída.`, selectTask: id => `Selecionar ${id}`,
     deadlines: 'Prazos e datas', search: 'Buscar tarefas', selectMode: 'Selecionar',
     newTask: '+ Nova tarefa', fText: 'Tarefa', fArea: 'Área', fPrio: 'Prioridade', fDue: 'Prazo',
@@ -77,6 +79,7 @@ window.I18N = {
   },
 
   de: {
+    mCreate: 'Wiederherstellungspunkt anlegen', mRestore: 'Stand wiederherstellen', pointMade: d => `Wiederherstellungspunkt angelegt: ${d}.`, noPoints: 'Noch keine Wiederherstellungspunkte.', restoreAsk: d => `Alle aktuellen Daten durch den Stand vom ${d} ersetzen? Vorher wird ein Punkt mit dem aktuellen Stand angelegt.`, restoreYes: 'Ja, wiederherstellen', restoredMsg: d => `Stand vom ${d} wiederhergestellt.`, autoPoint: d => `vor dem Wiederherstellen von ${d}`, menuLabel: 'Menü',
     undo: 'Rückgängig', undoToast: id => `Aufgabe ${id} erledigt.`, selectTask: id => `${id} auswählen`,
     deadlines: 'Fristen und Termine', search: 'Aufgaben suchen', selectMode: 'Auswählen',
     newTask: '+ Neue Aufgabe', fText: 'Aufgabe', fArea: 'Bereich', fPrio: 'Priorität', fDue: 'Fällig am',
@@ -106,6 +109,7 @@ window.I18N = {
     testMode: storage => `TEST · ${storage === 'sqlite' ? 'SQLite' : 'JSON'}`, dateSep: '.',
   },
   es: {
+    mCreate: 'Crear punto de restauración', mRestore: 'Restaurar estado', pointMade: d => `Punto de restauración creado: ${d}.`, noPoints: 'Aún no hay puntos de restauración.', restoreAsk: d => `¿Sustituir todos los datos actuales por el estado del ${d}? Antes se crea un punto con el estado actual.`, restoreYes: 'Sí, restaurar', restoredMsg: d => `Estado del ${d} restaurado.`, autoPoint: d => `antes de restaurar ${d}`, menuLabel: 'Menú',
     undo: 'Deshacer', undoToast: id => `Tarea ${id} hecha.`, selectTask: id => `Seleccionar ${id}`,
     deadlines: 'Plazos y fechas', search: 'Buscar tareas', selectMode: 'Seleccionar',
     newTask: '+ Nueva tarea', fText: 'Tarea', fArea: 'Área', fPrio: 'Prioridad', fDue: 'Plazo',
@@ -135,6 +139,7 @@ window.I18N = {
     testMode: storage => `PRUEBA · ${storage === 'sqlite' ? 'SQLite' : 'JSON'}`, dateSep: '/',
   },
   fr: {
+    mCreate: 'Créer un point de restauration', mRestore: "Restaurer l'état", pointMade: d => `Point de restauration créé : ${d}.`, noPoints: 'Aucun point de restauration pour le moment.', restoreAsk: d => `Remplacer toutes les données actuelles par l'état du ${d} ? Un point de l'état actuel est créé avant.`, restoreYes: 'Oui, restaurer', restoredMsg: d => `État du ${d} restauré.`, autoPoint: d => `avant de restaurer ${d}`, menuLabel: 'Menu',
     undo: 'Annuler', undoToast: id => `Tâche ${id} terminée.`, selectTask: id => `Sélectionner ${id}`,
     deadlines: 'Échéances', search: 'Rechercher des tâches', selectMode: 'Sélectionner',
     newTask: '+ Nouvelle tâche', fText: 'Tâche', fArea: 'Domaine', fPrio: 'Priorité', fDue: 'Échéance',
@@ -164,6 +169,7 @@ window.I18N = {
     testMode: storage => `TEST · ${storage === 'sqlite' ? 'SQLite' : 'JSON'}`, dateSep: '/',
   },
   it: {
+    mCreate: 'Crea punto di ripristino', mRestore: 'Ripristina stato', pointMade: d => `Punto di ripristino creato: ${d}.`, noPoints: 'Ancora nessun punto di ripristino.', restoreAsk: d => `Sostituire tutti i dati attuali con lo stato del ${d}? Prima viene creato un punto con lo stato attuale.`, restoreYes: 'Sì, ripristina', restoredMsg: d => `Stato del ${d} ripristinato.`, autoPoint: d => `prima di ripristinare ${d}`, menuLabel: 'Menu',
     undo: 'Annulla', undoToast: id => `Attività ${id} fatta.`, selectTask: id => `Seleziona ${id}`,
     deadlines: 'Scadenze', search: 'Cerca attività', selectMode: 'Seleziona',
     newTask: '+ Nuova attività', fText: 'Attività', fArea: 'Area', fPrio: 'Priorità', fDue: 'Scadenza',
@@ -193,6 +199,7 @@ window.I18N = {
     testMode: storage => `TEST · ${storage === 'sqlite' ? 'SQLite' : 'JSON'}`, dateSep: '/',
   },
   ru: {
+    mCreate: 'Создать точку восстановления', mRestore: 'Восстановить состояние', pointMade: d => `Точка восстановления создана: ${d}.`, noPoints: 'Точек восстановления пока нет.', restoreAsk: d => `Заменить все текущие данные состоянием от ${d}? Сначала будет создана точка с текущим состоянием.`, restoreYes: 'Да, восстановить', restoredMsg: d => `Состояние от ${d} восстановлено.`, autoPoint: d => `перед восстановлением ${d}`, menuLabel: 'Меню',
     undo: 'Отменить', undoToast: id => `Задача ${id} выполнена.`, selectTask: id => `Выбрать ${id}`,
     deadlines: 'Сроки', search: 'Поиск задач', selectMode: 'Выбрать',
     newTask: '+ Новая задача', fText: 'Задача', fArea: 'Область', fPrio: 'Приоритет', fDue: 'Срок',
@@ -222,6 +229,7 @@ window.I18N = {
     testMode: storage => `ТЕСТ · ${storage === 'sqlite' ? 'SQLite' : 'JSON'}`, dateSep: '.',
   },
   uk: {
+    mCreate: 'Створити точку відновлення', mRestore: 'Відновити стан', pointMade: d => `Точку відновлення створено: ${d}.`, noPoints: 'Точок відновлення ще немає.', restoreAsk: d => `Замінити всі поточні дані станом від ${d}? Спершу буде створено точку з поточним станом.`, restoreYes: 'Так, відновити', restoredMsg: d => `Стан від ${d} відновлено.`, autoPoint: d => `перед відновленням ${d}`, menuLabel: 'Меню',
     undo: 'Скасувати', undoToast: id => `Завдання ${id} виконано.`, selectTask: id => `Вибрати ${id}`,
     deadlines: 'Терміни', search: 'Пошук завдань', selectMode: 'Вибрати',
     newTask: '+ Нове завдання', fText: 'Завдання', fArea: 'Сфера', fPrio: 'Пріоритет', fDue: 'Термін',

@@ -101,6 +101,8 @@ def make_handler(store: Store, port: int, mode: dict | None = None):
             if not self._host_ok():
                 return
             path = urlsplit(self.path).path
+            if path == "/api/restore-points":
+                return self._json(HTTPStatus.OK, store.restore_points())
             if path == "/api/data":
                 try:
                     return self._json(
@@ -138,12 +140,26 @@ def make_handler(store: Store, port: int, mode: dict | None = None):
             action = re.fullmatch(
                 r"/api/tasks/([^/]+)/(log|reopen|undo)", path
             )
-            known = ("/api/tasks", "/api/areas", "/api/priorities/compact")
-            if path not in known and not action:
+            back = re.fullmatch(r"/api/restore-points/([^/]+)/restore", path)
+            known = (
+                "/api/tasks",
+                "/api/areas",
+                "/api/priorities/compact",
+                "/api/restore-points",
+            )
+            if path not in known and not action and not back:
                 return self._json(HTTPStatus.NOT_FOUND, {"error": "not found"})
             data = self._body()
             if data is None:
                 return
+            if path == "/api/restore-points":
+                return self._run(
+                    HTTPStatus.CREATED,
+                    lambda: store.create_restore_point(data.get("note") or ""),
+                )
+            if back:
+                name = unquote(back.group(1))
+                return self._run(HTTPStatus.OK, lambda: store.restore(name))
             if path == "/api/priorities/compact":
                 return self._run(HTTPStatus.OK, store.compact_priorities)
             if path == "/api/areas":

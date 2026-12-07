@@ -13,3 +13,4 @@ __pycache__/
 # Working copies of the demo (start.bat --test)
 /sample/json/
 /sample/sqlite/
+/sample/restore/

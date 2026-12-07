@@ -21,6 +21,7 @@ server shows them in the browser, and every click is saved at once.
 - Comments and solutions on every task. Adding a solution asks whether to close the task
 - Done is final: a done task moves to `done/<year>.jsonl` and is never changed again. For one minute after closing, "Undo" takes it back; after that, "Reopen as new" copies it into a new task
 - In select mode the checkboxes select tasks; they never close one
+- Restore points from the ☰ menu: save a full copy of the data in `data/restore/` and bring it back later. Restoring first saves the current state, so it can be undone too
 - Links written in a task or a comment are listed under it
 - Select several tasks to change priority, status or area, or to group them under a main task
 - Areas are optional and can be created on the spot
@@ -106,7 +107,8 @@ in a language falls back to English.
 
 ```
 task_trail/      model.py (rules) · store.py (operations) · backends.py (JSON, SQLite)
-                 workspace.py (folders) · server.py (HTTP + JSON API) · __main__.py
+                 restore.py (restore points) · workspace.py (folders)
+                 server.py (HTTP + JSON API) · __main__.py
 app/             index.html · app.js · style.css · i18n.js
 sample/data/     demo data, kept in Git
 reference/sqlite schema (used by --sqlite) and example queries
@@ -126,6 +128,8 @@ tests/           unittest suite, run against both backends
 | `POST` | `/api/tasks/<id>/reopen` | Copy a done task into a new open one |
 | `POST` | `/api/areas` | `{"name": "Garden"}`, returns the new area |
 | `POST` | `/api/priorities/compact` | Close the gaps between priorities, returns the changed tasks |
+| `GET` / `POST` | `/api/restore-points` | List the restore points / create one |
+| `POST` | `/api/restore-points/<name>/restore` | Bring back a restore point (the current state is saved first) |
 
 The server only answers requests addressed to `127.0.0.1` / `localhost`, which
 blocks DNS rebinding. It only accepts JSON bodies, which blocks cross-site form

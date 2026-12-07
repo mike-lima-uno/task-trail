@@ -105,6 +105,21 @@ class ServerTest(unittest.TestCase):
         status, _ = self.request("POST", "/api/tasks/1009/undo", {})
         self.assertEqual(status, 400)
 
+    def test_restore_point_routes(self):
+        status, raw = self.request("POST", "/api/restore-points", {})
+        self.assertEqual(status, 201)
+        name = json.loads(raw)["name"]
+        _, raw = self.request("GET", "/api/restore-points")
+        self.assertIn(name, [p["name"] for p in json.loads(raw)])
+        status, _ = self.request(
+            "POST", f"/api/restore-points/{name}/restore", {}
+        )
+        self.assertEqual(status, 200)
+        status, _ = self.request(
+            "POST", "/api/restore-points/nope/restore", {}
+        )
+        self.assertEqual(status, 404)
+
     def test_add_area(self):
         status, raw = self.request("POST", "/api/areas", {"name": "Garden"})
         self.assertEqual(status, 201)

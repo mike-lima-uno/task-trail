@@ -116,6 +116,7 @@
   function staticText() {
     document.querySelectorAll('[data-t]').forEach(el => { el.textContent = T[el.dataset.t]; });
     $('q').placeholder = T.search; $('q').setAttribute('aria-label', T.search);
+    $('menuBtn').setAttribute('aria-label', T.menuLabel); $('menuBtn').title = T.menuLabel;
     const keepArea = $('fArea').value;
     $('fArea').innerHTML = areaOptions(keepArea && keepArea !== '__new__' ? keepArea : '', T.noArea);
     const keepPrio = $('fPrio').value === '' ? 3 : +$('fPrio').value;
@@ -569,6 +570,57 @@
     el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
   }
   $('dl').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) jumpTo(b.dataset.go); });
+
+  // ---------- menu: restore points ----------
+  const pointDate = p => { const [d, t] = p.created.split('T'); return `${fmt(d)} ${t}`; };
+  const pointNote = p => {
+    const m = /^before restoring (.+)$/.exec(p.note || '');
+    return m ? T.autoPoint(m[1].replace(/^(\d{4})-(\d{2})-(\d{2})_(\d{2})-(\d{2})-(\d{2}).*$/, (_, y, mo, d, h, mi, se) => `${fmt(`${y}-${mo}-${d}`)} ${h}:${mi}:${se}`)) : (p.note || '');
+  };
+  let points = [];
+  let restoreAsk = null;
+  function setMenu(open) {
+    $('menu').hidden = !open;
+    $('menuBtn').setAttribute('aria-expanded', open);
+    if (!open) { $('menuBody').innerHTML = ''; restoreAsk = null; }
+  }
+  function renderPoints() {
+    if (!points.length) { $('menuBody').innerHTML = `<p class="mut">${esc(T.noPoints)}</p>`; return; }
+    $('menuBody').innerHTML = points.map(p => restoreAsk === p.name
+      ? `<div class="confirm warn"><b>${esc(T.restoreAsk(pointDate(p)))}</b><button class="btn sm" data-restore-yes="${esc(p.name)}">${esc(T.restoreYes)}</button><button class="mini" data-restore-no>${esc(T.cancel)}</button></div>`
+      : `<div class="point"><span>${esc(pointDate(p))} · ${esc(T.tasks(p.tasks))}${p.note ? `<small>${esc(pointNote(p))}</small>` : ''}</span><button class="mini" data-restore="${esc(p.name)}">${esc(T.mRestore)}</button></div>`).join('');
+  }
+  $('menuBtn').addEventListener('click', e => { e.stopPropagation(); setMenu($('menu').hidden); });
+  $('menu').addEventListener('click', async e => {
+    e.stopPropagation();
+    const item = e.target.closest('[data-menu]');
+    if (item && item.dataset.menu === 'create') {
+      const p = await call('POST', '/api/restore-points', {});
+      if (p) $('menuBody').innerHTML = `<p>${esc(T.pointMade(pointDate(p)))}</p>`;
+      return;
+    }
+    if (item && item.dataset.menu === 'restore') {
+      restoreAsk = null;
+      const list = await call('GET', '/api/restore-points');
+      if (list) { points = list; renderPoints(); }
+      return;
+    }
+    const ask = e.target.closest('[data-restore]');
+    if (ask) { restoreAsk = ask.dataset.restore; return renderPoints(); }
+    if (e.target.closest('[data-restore-no]')) { restoreAsk = null; return renderPoints(); }
+    const yes = e.target.closest('[data-restore-yes]');
+    if (yes) {
+      const p = points.find(x => x.name === yes.dataset.restoreYes);
+      const done = await call('POST', `/api/restore-points/${encodeURIComponent(p.name)}/restore`, {});
+      if (!done) return;
+      for (const k of Object.keys(undoUntil)) delete undoUntil[k];
+      state.openId = null; state.selected.clear();
+      await load();
+      $('menuBody').innerHTML = `<p>${esc(T.restoredMsg(pointDate(p)))}</p>`;
+    }
+  });
+  document.addEventListener('click', () => { if (!$('menu').hidden) setMenu(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('menu').hidden) { setMenu(false); $('menuBtn').focus(); } });
 
   // Re-read when the window gets focus again: picks up edits made in the file or by a git pull.
   addEventListener('focus', () => {

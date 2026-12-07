@@ -61,6 +61,16 @@ class OpenStoreTest(unittest.TestCase):
         self.assertTrue((self.root / "data" / "json" / "tasks.jsonl").exists())
         self.assertEqual(ensure_data_folder(self.root), [])
 
+    def test_restore_points_live_next_to_the_data(self):
+        for test, sqlite, folder in (
+            (False, False, "data"),
+            (False, True, "data"),
+            (True, False, "sample"),
+            (True, True, "sample"),
+        ):
+            store = open_store(test, sqlite, root=self.root)
+            self.assertEqual(store.restore_dir, self.root / folder / "restore")
+
     def test_old_layout_is_detected(self):
         (self.root / "data").mkdir()
         (self.root / "data" / "tasks.jsonl").write_text("")
