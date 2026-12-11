@@ -238,7 +238,9 @@ class JsonStoreTest(StoreCases, unittest.TestCase):
         line = {"id": "2000", "prio": 1, "status": "done", "text": "old",
                 "closed": "2025-05-01"}  # fmt: skip
         path = self.tmp / "json" / "tasks.jsonl"
-        path.write_text(path.read_text("utf-8") + json.dumps(line) + "\n")
+        path.write_text(
+            path.read_text("utf-8") + json.dumps(line) + "\n", "utf-8"
+        )
         self.assertTrue(self.store.warnings())
         self.store.update("1005", {"prio": 3})
         self.assertTrue(

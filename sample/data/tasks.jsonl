@@ -1,23 +1,23 @@
-{"id": "1001", "prio": 1, "area": "fin", "status": "open", "text": "File the 2025 tax return by the tax office deadline (gather payslips, insurance and donation receipts).", "due": "2026-12-15", "created": "2026-11-20"}
-{"id": "1002", "prio": 1, "area": "home", "status": "in_progress", "text": "Landlord asked for the heating meter reading – sent photo, waiting for confirmation.", "log": [{"date": "2026-11-27", "kind": "comment", "text": "Sent the photo by e-mail, landlord is on holiday until 1 Dec."}], "created": "2026-11-25"}
-{"id": "1003", "prio": 1, "area": "work", "status": "open", "text": "Update the CV with the new certificates and send it to the recruiter: https://example.com/job-posting", "due": "2026-12-07", "created": "2026-12-01"}
-{"id": "1004", "prio": 2, "area": "work", "status": "open", "text": "Prepare a 5-minute project walkthrough for the technical interview.", "parent": "1003", "created": "2026-12-01"}
-{"id": "1005", "prio": 2, "area": "family", "status": "open", "text": "Read the school letter about the winter party and reply.", "created": "2026-12-01"}
-{"id": "1006", "prio": 2, "area": "family", "status": "in_progress", "text": "Asked the clinic for an appointment – no answer yet, call on Monday.", "log": [{"date": "2026-11-28", "kind": "comment", "text": "Called twice, nobody answered."}, {"date": "2026-12-02", "kind": "comment", "text": "Left a message on the answering machine."}, {"date": "2026-12-09", "kind": "comment", "text": "Online booking opens on Mondays: https://example.com/clinic-booking"}], "created": "2026-11-28"}
-{"id": "1007", "prio": 2, "area": "fin", "status": "open", "text": "Compare account fees and switch to a cheaper account.", "created": "2026-11-10"}
-{"id": "1008", "prio": 3, "area": "study", "status": "open", "text": "Finish the networking course module 3 (subnetting).", "due": "2027-01-10", "created": "2026-11-05"}
-{"id": "1009", "prio": 3, "area": "tech", "status": "open", "text": "Add a README and screenshots to the subnetting calculator repository.", "created": "2026-11-12"}
-{"id": "1010", "prio": 3, "area": "home", "status": "open", "text": "Fix the garden fence before the winter storms.", "created": "2026-10-30"}
-{"id": "1011", "prio": 4, "area": "study", "status": "open", "text": "Look into the CompTIA Network+ exam dates.", "created": "2026-10-02"}
-{"id": "1012", "prio": 7, "area": "tech", "status": "open", "text": "Small app that shuffles the keys of an on-screen keyboard.", "created": "2026-09-15"}
-{"id": "1013", "prio": 2, "area": "fin", "status": "in_progress", "text": "Cancel the old phone contract that still charges 4.95 EUR.", "log": [{"date": "2026-11-28", "kind": "solution", "text": "Cancellation confirmed by e-mail; last charge in December."}], "created": "2026-10-01"}
-{"id": "1016", "prio": 2, "area": "work", "status": "in_progress", "text": "Ask the recruiter for the date of the technical interview.", "parent": "1003", "created": "2026-12-02"}
-{"id": "1017", "prio": 3, "area": "fin", "status": "open", "text": "Collect the insurance certificates for the tax return.", "parent": "1001", "created": "2026-12-01"}
-{"id": "1019", "prio": 0, "area": "home", "status": "open", "text": "Paint the kids' table.", "created": "2026-12-07"}
-{"id": "1020", "prio": 0, "area": "home", "status": "open", "text": "Sort the garage.", "created": "2026-12-07"}
-{"id": "1021", "prio": 0, "area": "study", "status": "open", "text": "Docker basics.", "created": "2026-12-07"}
-{"id": "1022", "prio": 0, "area": "study", "status": "open", "text": "Python testing certificate.", "created": "2026-12-07"}
+{"id": "1001", "prio": 1, "area": "money", "status": "open", "text": "File the yearly tax return (gather income statements, receipts and insurance papers).", "due": "2026-12-15", "created": "2026-11-20"}
+{"id": "1002", "prio": 1, "area": "home", "status": "in_progress", "text": "Report the broken heating to the landlord – waiting for the technician.", "log": [{"date": "2026-11-27", "kind": "comment", "text": "Sent photos by e-mail, landlord is away until 1 Dec."}], "created": "2026-11-25"}
+{"id": "1003", "prio": 1, "area": "work", "status": "open", "text": "Update the CV and send it to the recruiter: https://example.com/job-posting", "due": "2026-12-07", "created": "2026-12-01"}
+{"id": "1004", "prio": 2, "area": "work", "status": "open", "text": "Prepare a 5-minute walkthrough of a recent project for the interview.", "parent": "1003", "created": "2026-12-01"}
+{"id": "1005", "prio": 2, "area": "personal", "status": "open", "text": "Reply to the invitation for the end-of-year party.", "created": "2026-12-01"}
+{"id": "1006", "prio": 2, "area": "health", "status": "in_progress", "text": "Get a doctor's appointment – the practice does not answer the phone.", "log": [{"date": "2026-11-28", "kind": "comment", "text": "Called twice, nobody answered."}, {"date": "2026-12-02", "kind": "comment", "text": "Left a message on the answering machine."}, {"date": "2026-12-09", "kind": "comment", "text": "Online booking opens on Mondays: https://example.com/booking"}], "created": "2026-11-28"}
+{"id": "1007", "prio": 2, "area": "money", "status": "open", "text": "Compare bank account fees and switch to a cheaper account.", "created": "2026-11-10"}
+{"id": "1008", "prio": 3, "area": "learn", "status": "open", "text": "Finish module 3 of the online course.", "due": "2027-01-10", "created": "2026-11-05"}
+{"id": "1009", "prio": 3, "area": "learn", "status": "open", "text": "Add a README and screenshots to my portfolio project.", "created": "2026-11-12"}
+{"id": "1010", "prio": 3, "area": "home", "status": "open", "text": "Fix the dripping kitchen tap.", "created": "2026-10-30"}
+{"id": "1011", "prio": 4, "area": "learn", "status": "open", "text": "Look up the dates for the certification exam.", "created": "2026-10-02"}
+{"id": "1012", "prio": 7, "area": "personal", "status": "open", "text": "Someday: plan a weekend trip with friends.", "created": "2026-09-15"}
+{"id": "1013", "prio": 2, "area": "money", "status": "in_progress", "text": "Cancel the old gym membership that still charges every month.", "log": [{"date": "2026-11-28", "kind": "solution", "text": "Cancellation confirmed by e-mail; last charge in December."}], "created": "2026-10-01"}
+{"id": "1016", "prio": 2, "area": "work", "status": "in_progress", "text": "Ask the recruiter for the date of the interview.", "parent": "1003", "created": "2026-12-02"}
+{"id": "1017", "prio": 3, "area": "money", "status": "open", "text": "Collect the insurance certificates for the tax return.", "parent": "1001", "created": "2026-12-01"}
+{"id": "1019", "prio": 0, "area": "home", "status": "open", "text": "Clear out the garage.", "created": "2026-12-07"}
+{"id": "1020", "prio": 0, "area": "home", "status": "open", "text": "Sort the photos on the phone.", "created": "2026-12-07"}
+{"id": "1021", "prio": 0, "area": "learn", "status": "open", "text": "Try the Docker basics tutorial.", "created": "2026-12-07"}
+{"id": "1022", "prio": 0, "area": "health", "status": "open", "text": "Find a sport for the winter months.", "created": "2026-12-07"}
 {"id": "1023", "prio": 0, "status": "open", "text": "Call grandma on Sunday.", "created": "2026-12-07"}
 {"id": "1024", "prio": 2, "area": "work", "status": "open", "text": "Practise answers to the five most common interview questions.", "parent": "1004", "created": "2026-12-08"}
-{"id": "1025", "prio": 5, "area": "family", "status": "in_progress", "text": "Book a dentist check-up for the kids.", "log": [{"date": "2026-12-09", "kind": "comment", "text": "Asked for two slots on the same afternoon."}], "created": "2026-12-08"}
-{"id": "1026", "prio": 3, "area": "home", "status": "open", "text": "Renew the ID card before it expires in March.", "due": "2027-02-28", "created": "2026-12-08"}
+{"id": "1025", "prio": 5, "area": "health", "status": "in_progress", "text": "Book a dental check-up.", "log": [{"date": "2026-12-09", "kind": "comment", "text": "Asked for an appointment in the afternoon."}], "created": "2026-12-08"}
+{"id": "1026", "prio": 3, "area": "personal", "status": "open", "text": "Renew the ID card before it expires in March.", "due": "2027-02-28", "created": "2026-12-08"}

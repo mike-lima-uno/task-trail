@@ -1,28 +1,28 @@
 {
   "areas": [
     {
-      "key": "family",
-      "name": "Family"
-    },
-    {
-      "key": "fin",
-      "name": "Money & taxes"
+      "key": "work",
+      "name": "Work"
     },
     {
       "key": "home",
       "name": "Home"
     },
     {
-      "key": "work",
-      "name": "Work & jobs"
+      "key": "money",
+      "name": "Money"
     },
     {
-      "key": "study",
-      "name": "Study"
+      "key": "health",
+      "name": "Health"
     },
     {
-      "key": "tech",
-      "name": "Tech & projects"
+      "key": "learn",
+      "name": "Learning"
+    },
+    {
+      "key": "personal",
+      "name": "Personal & family"
     }
   ]
 }

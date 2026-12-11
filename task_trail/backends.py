@@ -10,6 +10,7 @@ import json
 import os
 import sqlite3
 import tempfile
+from contextlib import closing
 from pathlib import Path
 
 from .model import Data, ValidationError, normalize
@@ -135,7 +136,9 @@ class SqliteBackend:
         self.path = Path(path)
         self.created = not self.path.exists()
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        with self._connect() as con:
+        # "with con" only commits; closing() also closes the file, which
+        # Windows needs before the database can be moved or deleted.
+        with closing(self._connect()) as con, con:
             for sql_file in sorted(SCHEMA_DIR.glob("*.sql")):
                 con.executescript(sql_file.read_text(encoding="utf-8"))
 
