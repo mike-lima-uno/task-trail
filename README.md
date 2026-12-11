@@ -244,7 +244,8 @@ the language code to `settings.json`. A text left out falls back to English.
 
 Bug reports, ideas, translations and code are welcome. Please read
 [CONTRIBUTING.md](CONTRIBUTING.md) first. What is planned next is in
-[ROADMAP.md](ROADMAP.md).
+[ROADMAP.md](ROADMAP.md), and what changed in each version is in
+[CHANGELOG.md](CHANGELOG.md).
 
 ## <a name='Development'></a>Development
 
